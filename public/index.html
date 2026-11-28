@@ -1735,7 +1735,7 @@ const SYNC_URL = '/api/sync';
 const SYNC_KEYS = ['boba_recs','meal_recs','travel_recs','boba_favs','meal_favs','travel_favs','boba_budget','meal_budget','travel_budget','boba_trash','split_groups','split_group_cats','boba_tool_prob','auth_users','super_password_hash','sticker_kids','sticker_behaviors','sticker_rewards','sticker_events','sticker_redemptions','mutual_events','mutual_rewards','mutual_redemptions','wishlist_data_v2','wishlist_mgmt_v2','wishlist_menu_v1','line_drafts','menu_cfg','wishlist_theme'];
 let syncCode = localStorage.getItem('sync_code') || '';
 let syncEnabled = localStorage.getItem('sync_enabled') === '1';
-let syncCheckStreak = 0, syncCheckStreakTimer = null, syncCheckLastClickAt = 0; // 🔍「檢查連線」連續點擊計數＋延遲判定：只有剛好連點2下（中間沒有第3下、且兩下間隔在600ms內）才顯示私密瀏覽提醒；點1下不顯示、連點3下以上（或兩下間隔太久）不顯示
+let syncCheckStreak = 0, syncCheckStreakTimer = null, syncCheckLastClickAt = 0, syncCheckBusy = false; // 🔍「檢查連線」連續點擊計數＋延遲判定：只有剛好連點2下（中間沒有第3下、且兩下間隔在30秒內）才顯示私密瀏覽提醒；點1下不顯示、連點3下以上（或兩下間隔太久）不顯示；syncCheckBusy：是否已經有一次檢查在跑
 let applyingRemote = false;
 let syncPushTimer = null;
 let syncInFlight = false;
@@ -1899,8 +1899,18 @@ function showSyncConflictChoice(onPull,onPush){
 async function syncCheckConnection(){
   const box=document.getElementById('sync-check-box'); if(!box)return;
   clearTimeout(syncCheckStreakTimer);
-  { const _now=Date.now(); syncCheckStreak=(_now-syncCheckLastClickAt>600)?1:syncCheckStreak+1; syncCheckLastClickAt=_now; } // 跟上一下點擊間隔若超過600ms，視為全新一輪從1開始；否則才累加（這樣連點3下以上，或兩下點太慢，都不會被誤判成一組新的「剛好2下」）
-  const btn=document.getElementById('sync-check-btn'); if(btn)btn.disabled=true;
+  { const _now=Date.now(); syncCheckStreak=(_now-syncCheckLastClickAt>30000)?1:syncCheckStreak+1; syncCheckLastClickAt=_now; } // 跟上一下點擊間隔若超過30秒，視為全新一輪從1開始；否則才累加（這樣連點3下以上，或兩下隔超過30秒，都不會被誤判成一組新的「剛好2下」）
+  if(syncCheckStreak===2){
+    syncCheckStreakTimer=setTimeout(function(){
+      if(syncCheckStreak===2){
+        box.insertAdjacentHTML('beforeend','<div id="sync-check-privatehint" style="font-size:12px;font-weight:900;line-height:1.7;margin-top:6px;color:#dc2626">⚠️ 目前為 Safari 私密模式。為確保功能正常運作，請先切換至一般模式後再試一次；若仍無法操作，歡迎隨時聯繫我們。</div>');
+        syncCheckStreak=0;
+      }
+    },1500); // 等1.5秒確認沒有第3次點擊才真的顯示；這個數字跟上面的「30秒」是故意不一樣的：這裡只是確保正常速度的第3下點擊趕得上取消，不用跟著拉到30秒，不然使用者點完第2下要空等30秒才看得到提示
+  } // 這段從原本函式最後面移到這裡：一定要在最開頭、每次點擊都會立刻跑到，不能被下面的「已經在檢查中」擋住，不然連點的次數會算不準
+  if(syncCheckBusy)return; // 已經有一次檢查在跑：這次點擊已經算進上面的連點次數了，不用再開一次網路檢查
+  syncCheckBusy=true;
+  const btn=document.getElementById('sync-check-btn'); if(btn)btn.style.opacity='0.6'; // 用變淡表示「檢查中」，不能再用disabled——disabled的按鈕完全收不到下一次點擊事件，會讓「連點2下」永遠偵測不到第2下（這正是這次提示沒出現的真正原因）
   const rows=[];
   const paint=function(running,summary){
     box.innerHTML='<div style="background:var(--sur);border:1px solid var(--bdr);border-radius:12px;padding:10px 12px">'
@@ -1944,15 +1954,8 @@ async function syncCheckConnection(){
   paint(false, bad.length
     ? {ok:false,text:(stopped?'卡在第一關：連不到伺服器，後面的項目就不測了。':'有 '+bad.length+' 項沒通過，從上面第一個 ❌ 開始處理。')+'（目前開啟的網址：'+(where||'不明')+'）'}
     : {ok:true,text:'✅ 連線全部正常。如果同步還是失敗，請回報「目前開啟的網址」和失敗時畫面上的診斷代碼。'});
-  if(syncCheckStreak===2){
-    syncCheckStreakTimer=setTimeout(function(){
-      if(syncCheckStreak===2){
-        box.insertAdjacentHTML('beforeend','<div id="sync-check-privatehint" style="font-size:12px;font-weight:900;line-height:1.7;margin-top:6px;color:#dc2626">⚠️ 目前為 Safari 私密模式。為確保功能正常運作，請先切換至一般模式後再試一次；若仍無法操作，歡迎隨時聯繫我們。</div>');
-        syncCheckStreak=0;
-      }
-    },600);
-  }
-  if(btn)btn.disabled=false;
+  syncCheckBusy=false;
+  if(btn)btn.style.opacity='';
 }
 function closeSyncSheet(){ const s=document.getElementById('sync-sheet'); if(s)s.remove(); document.body.style.overflow=''; }
 function openSyncSheet(){
