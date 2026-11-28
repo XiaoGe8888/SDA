@@ -1903,8 +1903,7 @@ async function syncCheckConnection(){
   if(syncCheckStreak===2){
     syncCheckStreakTimer=setTimeout(function(){
       if(syncCheckStreak===2){
-        box.insertAdjacentHTML('beforeend','<div id="sync-check-privatehint" style="font-size:12px;font-weight:900;line-height:1.7;margin-top:6px;color:#dc2626">⚠️ 目前為 Safari 私密模式。為確保功能正常運作，請先切換至一般模式後再試一次；若仍無法操作，歡迎隨時聯繫我們。</div>');
-        syncCheckStreak=0;
+        box.insertAdjacentHTML('beforeend','<div id="sync-check-privatehint" style="font-size:12px;font-weight:900;line-height:1.7;margin-top:6px;color:#dc2626">⚠️ 請檢查網頁目前是否為私密模式。為確保功能正常運作，請先切換至一般模式後再試一次；若仍無法操作，歡迎隨時聯繫我們。</div>');        syncCheckStreak=0;
       }
     },1500); // 等1.5秒確認沒有第3次點擊才真的顯示；這個數字跟上面的「30秒」是故意不一樣的：這裡只是確保正常速度的第3下點擊趕得上取消，不用跟著拉到30秒，不然使用者點完第2下要空等30秒才看得到提示
   } // 這段從原本函式最後面移到這裡：一定要在最開頭、每次點擊都會立刻跑到，不能被下面的「已經在檢查中」擋住，不然連點的次數會算不準
