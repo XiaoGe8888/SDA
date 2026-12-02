@@ -190,6 +190,77 @@ async function handleSyncInner(request, env) {
   return withCORS(json({ error: 'method not allowed' }, 405));
 }
 
+// ---------- /api/sync-record：A/B 雙用戶，跨人安全讀寫「單一一筆」紀錄 ----------
+// 跟 /api/sync 的差別：/api/sync 的 POST 是「整包資料覆蓋」（body.data 直接蓋掉整份 data 物件），
+// 如果只是想改對方資料裡的一筆紀錄，用 /api/sync 會把對方其他 27 個 key 全部清空，非常危險。
+// 這支 API 改成：讀出整包 → 只修改其中一個 key 的其中一筆 → 寫回整包（跟 syncRecordToApp 同一套安全讀取-修改-寫回-讀回驗證做法）。
+// 刻意只開放少數 key（SYNC_RECORD_ALLOWED_KEYS），不像 /api/sync 那樣整包開放，降低誤用或誤改到帳號設定類資料的風險。
+const SYNC_RECORD_ALLOWED_KEYS = ['boba_recs'];
+async function handleSyncRecord(request, env) {
+  try { return await handleSyncRecordInner(request, env); }
+  catch (e) { return withCORS(json({ error: 'kv_error', message: kvErrorMessage(e) }, 500)); }
+}
+async function handleSyncRecordInner(request, env) {
+  if (request.method === 'OPTIONS') return withCORS(new Response(null, { status: 204 }));
+  if (!checkToken(request, env)) return withCORS(json({ error: 'unauthorized' }, 401));
+  if (request.method !== 'POST') return withCORS(json({ error: 'method not allowed' }, 405));
+
+  const kv = env.SYNC_KV;
+  if (!kv) return withCORS(json({ error: 'KV not bound (expected binding name: SYNC_KV)' }, 500));
+
+  let body;
+  try { body = await request.json(); }
+  catch (e) { return withCORS(json({ error: 'invalid JSON body' }, 400)); }
+  const code = (body.code || '').trim();
+  const lsKey = String(body.lsKey || '');
+  const op = String(body.op || '');
+  const id = body.id != null ? String(body.id) : '';
+  if (!code) return withCORS(json({ error: 'missing code' }, 400));
+  if (SYNC_RECORD_ALLOWED_KEYS.indexOf(lsKey) === -1) return withCORS(json({ error: 'lsKey not allowed for this endpoint' }, 400));
+  if (op !== 'update' && op !== 'delete' && op !== 'insert') return withCORS(json({ error: 'invalid op (expected update/delete/insert)' }, 400));
+  if ((op === 'update' || op === 'delete') && !id) return withCORS(json({ error: 'missing id' }, 400));
+  if ((op === 'update' || op === 'insert') && (!body.entry || typeof body.entry !== 'object')) return withCORS(json({ error: 'missing entry' }, 400));
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const raw = await kv.get(keyOf(code));
+      if (!raw) return withCORS(json({ error: 'no_data', message: '這個同步碼底下還沒有資料' }, 404));
+      const rec = JSON.parse(raw);
+      const data = rec.data || {};
+      let arr;
+      try { arr = data[lsKey] ? JSON.parse(data[lsKey]) : []; } catch (e) { arr = []; }
+      let resultId = id;
+      if (op === 'delete') {
+        const before = arr.length;
+        arr = arr.filter((x) => !(x && String(x.id) === id));
+        if (arr.length === before) return withCORS(json({ ok: true, noop: true, message: '這筆紀錄已經不在了（可能已被刪除）' }));
+      } else if (op === 'update') {
+        const idx = arr.findIndex((x) => x && String(x.id) === id);
+        if (idx === -1) return withCORS(json({ error: 'not_found', message: '找不到這筆紀錄（可能已被對方刪除）' }, 404));
+        arr[idx] = Object.assign({}, arr[idx], body.entry, { id: arr[idx].id });
+      } else {
+        const newEntry = Object.assign({}, body.entry);
+        if (!newEntry.id) newEntry.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        resultId = newEntry.id;
+        if (arr.some((x) => x && x.id === newEntry.id)) return withCORS(json({ ok: true, noop: true, id: newEntry.id, message: '已經有相同 id，略過' }));
+        arr.unshift(newEntry);
+      }
+      data[lsKey] = JSON.stringify(arr);
+      const updated_at = nextVersion(rec.updated_at);
+      await kv.put(keyOf(code), JSON.stringify({ data, updated_at }));
+      // 讀回確認（跟 syncRecordToApp 同一套做法：寫完馬上讀一次，確認真的寫進去，不是被同時發生的另一次寫入蓋掉）
+      const back = JSON.parse((await kv.get(keyOf(code))) || 'null');
+      let backArr; try { backArr = back && back.data && back.data[lsKey] ? JSON.parse(back.data[lsKey]) : []; } catch (e) { backArr = []; }
+      const verifyOk = op === 'delete' ? !backArr.some((x) => x && String(x.id) === id) : backArr.some((x) => x && String(x.id) === resultId);
+      if (verifyOk) return withCORS(json({ ok: true, updated_at, id: resultId }));
+      // 驗證沒過：可能被同時的另一次寫入蓋掉了，重試一次
+    } catch (e) {
+      if (attempt === 1) return withCORS(json({ error: 'kv_error', message: kvErrorMessage(e) }, 500));
+    }
+  }
+  return withCORS(json({ error: 'conflict', message: '寫入後驗證失敗，可能跟另一個裝置同時寫入衝突，請重試一次' }, 409));
+}
+
 // ---------- /api/health：給 App「檢查連線」用 ----------
 // 回報：伺服器有沒有在跑、KV（資料庫）有沒有綁定、讀得到嗎；加上 ?write=1 會多做一次「寫入測試」（只寫一個 60 秒就會消失的小項目，用掉 1 次當天寫入額度）。不回傳任何金鑰或設定內容。
 async function handleHealth(request, env) {
@@ -7567,6 +7638,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/gemini') return handleGemini(request, env);
     if (url.pathname === '/api/sync') return handleSync(request, env);
+    if (url.pathname === '/api/sync-record') return handleSyncRecord(request, env);    
     if (url.pathname === '/api/calnote') return handleCalnoteWeb(request, env);
     if (url.pathname === '/api/health') return handleHealth(request, env);
     if (url.pathname === '/api/line') return handleLine(request, env, ctx);
