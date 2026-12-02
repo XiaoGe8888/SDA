@@ -1878,7 +1878,20 @@ async function enableSyncWithCode(code){
   else { finishPush(); }
 }
 function disableSync(){ syncEnabled=false; localStorage.setItem('sync_enabled','0'); toast('已停用同步（本機資料保留）'); openSyncSheet(); }
-function showSyncConflictChoice(onPull,onPush){
+// 一鍵同步連結：網址帶 ?sync=代碼 時自動套用（不用手動輸入），專為 Safari 私密模式設計——
+// 私密模式每次開新視窗都是全新環境、同步碼一定要重打一次，這裡讓「重打」變成「點一下存好的書籤」。
+// 不管有沒有套用，都先把代碼從網址列清掉，避免同步碼留在網址列或瀏覽紀錄裡。
+window.addEventListener('load', function(){
+  let qsCode=''; try{ qsCode=(new URLSearchParams(location.search)).get('sync')||''; }catch(_){}
+  if(!qsCode) return;
+  qsCode=qsCode.trim().toUpperCase();
+  try{ const u=new URL(location.href); u.searchParams.delete('sync'); history.replaceState(null,'',u.pathname+(u.search||'')+(u.hash||'')); }catch(_){}
+  if(syncEnabled && syncCode){
+    if(syncCode!==qsCode) toast('這個連結帶的同步碼跟目前不同，如要切換請到「雲端同步」手動輸入');
+    return; // 已經綁了同步碼（不管是不是同一組）：不要默默蓋掉，交給使用者自己到「雲端同步」決定
+  }
+  enableSyncWithCode(qsCode); // 目前沒啟用同步：典型情況就是私密視窗剛打開、本機資料是空的，直接套用＝等同手動輸入+按「啟用同步」
+});function showSyncConflictChoice(onPull,onPush){
   const sheet=document.createElement('div'); sheet.id='sync-conflict-sheet';
   sheet.style.cssText='position:fixed;inset:0;z-index:420;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;touch-action:manipulation';
   sheet.innerHTML='<div style="background:var(--bg);border-radius:20px;width:100%;max-width:360px;padding:24px 22px;box-shadow:0 12px 30px rgba(0,0,0,.2)" onclick="event.stopPropagation()">'+
@@ -1976,7 +1989,9 @@ function openSyncSheet(){
       '<div style="display:flex;gap:8px;align-items:center;margin-top:4px">'+
         '<code style="flex:1;background:var(--crm);border-radius:8px;padding:8px 10px;font-size:15px;font-weight:900;letter-spacing:1px;color:var(--br);word-break:break-all">'+syncCode+'</code>'+
         '<button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+syncCode+'\');toast(\'已複製同步碼\')" style="padding:8px 12px;border:1px solid var(--bdr);border-radius:9px;background:var(--bg);font-family:inherit;font-size:12px;font-weight:900;color:var(--bd);cursor:pointer;touch-action:manipulation">複製</button>'+
-      '</div>';
+      '</div>'+
+      '<button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText(location.origin+location.pathname+\'?sync=\'+encodeURIComponent(syncCode));toast(\'已複製一鍵同步連結\')" style="width:100%;margin-top:8px;padding:10px;border:1px dashed var(--bdr);border-radius:9px;background:transparent;font-family:inherit;font-size:12px;font-weight:900;color:var(--bd);cursor:pointer;touch-action:manipulation">🔗 複製一鍵同步連結（Safari 私密模式用）</button>'+
+      '<div style="font-size:11px;color:var(--t5);line-height:1.6;margin-top:4px">存成 Safari 書籤：私密模式每次開新視窗，點一下書籤就自動帶入同步碼，不用手動輸入 12 碼。</div>';
   }
   let actions='';
   if(on){
