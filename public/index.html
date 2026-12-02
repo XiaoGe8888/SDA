@@ -1732,8 +1732,7 @@ const SYNC_URL = '/api/sync';
 // 「主題外觀」跨瀏覽器對不起來的真正原因。待去清單是iframe嵌入的獨立頁面，但它寫入localStorage一樣會觸發
 // 下面的 storage 事件監聽（同網域、不同視窗寫入時的瀏覽器原生事件），所以只要把這個 key 加進清單，不用再
 // 多寫別的橋接程式碼，push／pull 都會自動套用到它。
-const SYNC_KEYS = ['boba_recs','meal_recs','travel_recs','boba_favs','meal_favs','travel_favs','boba_budget','meal_budget','travel_budget','boba_trash','split_groups','split_group_cats','boba_tool_prob','auth_users','super_password_hash','sticker_kids','sticker_behaviors','sticker_rewards','sticker_events','sticker_redemptions','mutual_events','mutual_rewards','mutual_redemptions','wishlist_data_v2','wishlist_mgmt_v2','wishlist_menu_v1','line_drafts','menu_cfg','wishlist_theme'];
-let syncCode = localStorage.getItem('sync_code') || '';
+const SYNC_KEYS = ['boba_recs','meal_recs','travel_recs','boba_favs','meal_favs','travel_favs','boba_budget','meal_budget','travel_budget','boba_trash','split_groups','split_group_cats','boba_tool_prob','auth_users','super_password_hash','sticker_kids','sticker_behaviors','sticker_rewards','sticker_events','sticker_redemptions','mutual_events','mutual_rewards','mutual_redemptions','wishlist_data_v2','wishlist_mgmt_v2','wishlist_menu_v1','line_drafts','menu_cfg','wishlist_theme','owner_identity','peer_sync_code'];let syncCode = localStorage.getItem('sync_code') || '';
 let syncEnabled = localStorage.getItem('sync_enabled') === '1';
 let syncCheckStreak = 0, syncCheckStreakTimer = null, syncCheckLastClickAt = 0, syncCheckBusy = false; // 🔍「檢查連線」連續點擊計數＋延遲判定：只有剛好連點2下（中間沒有第3下、且兩下間隔在30秒內）才顯示私密瀏覽提醒；點1下不顯示、連點3下以上（或兩下間隔太久）不顯示；syncCheckBusy：是否已經有一次檢查在跑
 let applyingRemote = false;
@@ -1859,7 +1858,7 @@ window.addEventListener('storage', function(e){ if(e.key && SYNC_KEYS.indexOf(e.
 // 補上：這個分頁重新變成可見／重新取得焦點時，主動再 syncPull() 一次。syncPull() 本身已經會判斷「資料有沒有不一樣」，
 // 沒變的話只是靜靜更新一下同步狀態文字、不會整頁重新載入；真的有變才會寫回 localStorage 並 reload，讓畫面（含待去清單
 // 的深色模式、下面的九宮格等）換成最新設定。沒開啟雲端同步的人完全不受影響（syncPull 內部一開始就會直接 return）。
-function syncRefreshOnReturn(){ if(document.visibilityState==='visible') syncPull(); }
+function syncRefreshOnReturn(){ if(document.visibilityState==='visible'){ syncPull(); peerPull(); } }
 document.addEventListener('visibilitychange', syncRefreshOnReturn); // visibilitychange 規格上是發生在 document，不是 window（有些瀏覽器會讓它冒泡上去，但掛在document才是標準做法）
 window.addEventListener('focus', syncRefreshOnReturn);
 async function enableSyncWithCode(code){
@@ -1970,6 +1969,190 @@ async function syncCheckConnection(){
   if(btn)btn.style.opacity='';
 }
 function closeSyncSheet(){ const s=document.getElementById('sync-sheet'); if(s)s.remove(); document.body.style.overflow=''; }
+
+// ============ A/B 雙用戶（紀錄與同步分開、觀看共用）============
+// 設計重點：「誰的資料存在哪裡」完全由「用哪一組同步碼」決定——
+//   我自己的同步碼＝我自己的所有紀錄（寫入隔離＋同步隔離，完全沿用上面既有的同步機制，不需要另外寫程式）。
+//   「對方同步碼」只用來唯讀抓對方的資料到本機快取，純粹顯示用；絕對不會寫進自己的 SYNC_KEYS、也不會上傳到自己的同步碼。
+//   owner_identity／peer_sync_code 這兩個新 key 都已經加進上面的 SYNC_KEYS：身分跟對方同步碼只要設定一次，
+//   就會透過既有的同步機制自動帶到「我自己」的其他裝置，不用每台裝置重新設定。
+const PEER_API_URL='/api/sync-record';
+const PEER_PULL_KEYS=['boba_recs']; // Phase 1：先只做飲料紀錄；之後擴充其他模組時，把對應的 localStorage key 加進這裡即可
+function getOwnerIdentity(){ return localStorage.getItem('owner_identity')||''; }
+function setOwnerIdentity(name){ localStorage.setItem('owner_identity',name||''); } // 寫入後，上面既有的 setItem 攔截器會自動排程上傳（owner_identity 已在 SYNC_KEYS 裡）
+function getPeerSyncCode(){ return (localStorage.getItem('peer_sync_code')||'').trim().toUpperCase(); }
+function setPeerSyncCode(code){
+  code=(code||'').trim().toUpperCase();
+  localStorage.setItem('peer_sync_code',code);
+  if(!code) setPeerCache({});
+}
+function getPeerCache(){ try{ const c=JSON.parse(localStorage.getItem('peer_data_cache')||'{}'); if(!c.by_key)c.by_key={}; return c; }catch(_){ return {by_key:{}}; } }
+function setPeerCache(obj){ try{ localStorage.setItem('peer_data_cache',JSON.stringify(obj||{})); }catch(_){} } // 注意：peer_data_cache 刻意不放進 SYNC_KEYS——它只是「抓對方資料的本機快取」，本來就該由每台裝置各自向對方即時抓，不需要（也不應該）跟著自己的同步碼到處搬
+let peerPullInFlight=false;
+// 唯讀抓對方的資料：GET /api/sync?code=對方的碼，跟自己拉雲端資料用同一支 syncFetchRemote、同一套錯誤處理；只存進本機快取，不會動到自己的任何 localStorage key
+async function peerPull(){
+  const code=getPeerSyncCode();
+  if(!code||peerPullInFlight) return;
+  peerPullInFlight=true;
+  try{
+    const data=await syncFetchRemote(code);
+    const cache={ fetched_at:Date.now(), identity:(data&&data.owner_identity)||'', by_key:{} };
+    PEER_PULL_KEYS.forEach(k=>{ try{ cache.by_key[k]=(data&&data[k])?JSON.parse(data[k]):[]; }catch(_){ cache.by_key[k]=[]; } });
+    setPeerCache(cache);
+  }catch(e){ /* 抓取失敗：沿用上次抓到的快取繼續顯示，不中斷畫面；下次回到前景或手動套用時會自動重試 */ }
+  finally{ peerPullInFlight=false; }
+}
+function myLabel(){ return getOwnerIdentity()||'我'; }
+function peerLabel(){ return getPeerCache().identity||'對方'; }
+// 把「我自己的陣列」跟「對方唯讀快取」合併成一份顯示用陣列，每筆都標上 _owner（顯示名稱）、_mine（true=我的可直接編輯／false=對方的要走跨人路由）
+// 還沒設定對方同步碼時：原樣回傳我自己的陣列，_mine/_owner只是附加欄位，不影響既有任何邏輯——單人或沿用舊版共用同步碼的用法完全不受影響
+function mergedRecsFor(lsKey,localArr){
+  const mine=(localArr||[]).map(r=>Object.assign({},r,{_owner:myLabel(),_mine:true}));
+  if(!getPeerSyncCode()) return mine;
+  const peerArr=(getPeerCache().by_key||{})[lsKey]||[];
+  const peer=peerArr.map(r=>Object.assign({},r,{_owner:peerLabel(),_mine:false}));
+  return mine.concat(peer);
+}
+function mergedBobaRecs(){ return mergedRecsFor('boba_recs',recs); }
+
+// 跨人安全讀寫：只有「對方的紀錄」會走這裡（我自己的紀錄完全沿用原本的本機儲存＋同步流程，不受影響、不會多打一次這支API）
+async function peerApiCall(op,lsKey,id,entry){
+  const code=getPeerSyncCode();
+  if(!code) throw new Error('尚未設定對方同步碼');
+  const body=JSON.stringify({code,lsKey,op,id,entry});
+  const res=await fetch(PEER_API_URL,{method:'POST',headers:{'Content-Type':'application/json',...aiTokenHeader()},body});
+  if(!res.ok) throw await syncHttpError('POST',res);
+  return res.json();
+}
+
+// -- 編輯對方的飲料紀錄（簡化版：常用欄位；其他欄位請在對方自己的裝置上編輯）--
+function openPeerEditBoba(id){
+  const r=((getPeerCache().by_key||{}).boba_recs||[]).find(x=>x&&x.id===id);
+  if(!r){ toast('⚠️ 找不到這筆紀錄（可能剛被對方更新，正在重新抓取…）'); peerPull().then(()=>{renderCal();if(curTab==='stats')renderStats();}); return; }
+  const sheet=document.createElement('div'); sheet.id='peer-edit-sheet';
+  sheet.style.cssText='position:fixed;inset:0;z-index:460;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;touch-action:manipulation';
+  const sugarOpts=[['0','無糖（0%）'],['0.5','0.5分糖'],['1','一分糖（10%）'],['2','二分糖（20%）'],['3','微糖（30%）'],['5','半糖（50%）'],['7','少糖（70%）'],['10','全糖（100%）']];
+  const iceOpts=[['normal','正常冰'],['more','多冰'],['less','少冰'],['micro','微冰'],['no_ice','去冰'],['no_ice_c','完全去冰'],['warm','溫'],['hot','熱']];
+  const optHtml=(opts,cur)=>opts.map(([v,l])=>'<option value="'+v+'"'+(String(cur)===v?' selected':'')+'>'+l+'</option>').join('');
+  sheet.innerHTML='<div style="background:var(--bg);border-radius:20px 20px 0 0;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;padding:20px;padding-bottom:max(20px,env(safe-area-inset-bottom))" onclick="event.stopPropagation()">'+
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">'+
+      '<div style="font-size:17px;font-weight:900;color:var(--bd)">✏️ 編輯 '+splitEsc(peerLabel())+' 的紀錄</div>'+
+      '<button type="button" onclick="document.getElementById(\'peer-edit-sheet\').remove()" style="width:30px;height:30px;border-radius:50%;background:#efe3d5;border:none;color:#9b8c7a;cursor:pointer;touch-action:manipulation">✕</button>'+
+    '</div>'+
+    '<div style="font-size:11px;color:var(--t5);line-height:1.6;margin-bottom:14px">這裡只開放常用欄位的簡化編輯；若要改其他欄位，請在'+splitEsc(peerLabel())+'自己的裝置上編輯。</div>'+
+    '<div class="fg half" style="margin-bottom:10px">'+
+      '<div><label class="fl">品牌</label><input class="fi" id="pe-brand" value="'+splitEsc(r.brand||'')+'"></div>'+
+      '<div><label class="fl">飲品</label><input class="fi" id="pe-drink" value="'+splitEsc(r.drink||'')+'"></div>'+
+    '</div>'+
+    '<div class="fg half" style="margin-bottom:10px">'+
+      '<div><label class="fl">日期</label><input class="fi" type="date" id="pe-date" value="'+splitEsc(r.date||'')+'"></div>'+
+      '<div><label class="fl">時間</label><input class="fi" type="time" id="pe-time" value="'+splitEsc(r.time||'')+'"></div>'+
+    '</div>'+
+    '<div class="fg half" style="margin-bottom:10px">'+
+      '<div><label class="fl">甜度</label><select class="fi fsel" id="pe-sugar">'+optHtml(sugarOpts,r.sugar)+'</select></div>'+
+      '<div><label class="fl">冰塊</label><select class="fi fsel" id="pe-ice">'+optHtml(iceOpts,r.ice)+'</select></div>'+
+    '</div>'+
+    '<div style="margin-bottom:10px"><label class="fl">金額</label><input class="fi" type="number" id="pe-amt" value="'+(Number(r.amount)||0)+'"></div>'+
+    '<div style="margin-bottom:16px"><label class="fl">備註</label><input class="fi" id="pe-note" value="'+splitEsc(r.note||'')+'"></div>'+
+    '<div id="pe-err" style="font-size:12px;color:#dc2626;margin-bottom:10px;display:none"></div>'+
+    '<button type="button" id="pe-save-btn" onclick="savePeerEditBoba(\''+id+'\')" style="width:100%;padding:14px;border:none;border-radius:13px;background:var(--br);color:#fff;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;margin-bottom:10px;touch-action:manipulation">儲存</button>'+
+    '<button type="button" onclick="document.getElementById(\'peer-edit-sheet\').remove()" style="width:100%;padding:12px;border:1px solid var(--bdr);border-radius:13px;background:var(--sur);color:var(--bd);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation">取消</button>'+
+  '</div>';
+  sheet.onclick=(e)=>{ if(e.target===sheet) sheet.remove(); };
+  document.body.appendChild(sheet);
+}
+async function savePeerEditBoba(id){
+  const btn=document.getElementById('pe-save-btn'); const errEl=document.getElementById('pe-err');
+  const entry={
+    brand:document.getElementById('pe-brand').value,
+    drink:document.getElementById('pe-drink').value,
+    date:document.getElementById('pe-date').value,
+    time:document.getElementById('pe-time').value,
+    sugar:document.getElementById('pe-sugar').value,
+    ice:document.getElementById('pe-ice').value,
+    amount:Number(document.getElementById('pe-amt').value)||0,
+    note:document.getElementById('pe-note').value,
+  };
+  if(errEl)errEl.style.display='none';
+  if(btn){btn.disabled=true;btn.textContent='儲存中…';}
+  try{
+    await peerApiCall('update','boba_recs',id,entry);
+    await peerPull();
+    const s=document.getElementById('peer-edit-sheet'); if(s)s.remove();
+    toast('✅ 已更新'+peerLabel()+'的紀錄');
+    renderCal(); if(curTab==='stats')renderStats();
+  }catch(e){
+    const x=syncExplain(e);
+    if(errEl){errEl.textContent='⚠️ 儲存失敗：'+x.why;errEl.style.display='';}
+    if(btn){btn.disabled=false;btn.textContent='儲存';}
+  }
+}
+function deletePeerBoba(id){
+  showDangerConfirm('刪除'+splitEsc(peerLabel())+'的這筆紀錄？','刪除後無法復原。',async()=>{
+    try{
+      await peerApiCall('delete','boba_recs',id,null);
+      await peerPull();
+      toast('✅ 已刪除');
+      renderCal(); if(curTab==='stats')renderStats();
+    }catch(e){
+      const x=syncExplain(e);
+      toast('⚠️ 刪除失敗：'+x.why);
+    }
+  });
+}
+
+// -- 「對方」設定區塊：身分＋對方同步碼＋狀態，插入雲端同步視窗 --
+function abSectionHtml(){
+  const myId=getOwnerIdentity();
+  const peerCode=getPeerSyncCode();
+  const cache=getPeerCache();
+  const peerStatus = peerCode ? (cache.fetched_at ? ('已連接 · '+(cache.identity||'對方')+' · 上次更新 '+fmtSyncTime(cache.fetched_at)) : '已設定，尚未抓到資料（稍後會自動重試）') : '尚未設定';
+  const idBtn=(name)=>'<button type="button" onclick="setOwnerIdentity(\''+name+'\');closeSyncSheet();openSyncSheet();" style="flex:1;padding:10px;border:1px solid '+(myId===name?'var(--br)':'var(--bdr)')+';border-radius:11px;background:'+(myId===name?'var(--crm)':'var(--sur)')+';color:'+(myId===name?'var(--br)':'var(--t)')+';font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;touch-action:manipulation">'+(myId===name?'✓ ':'')+name+'</button>';
+  return '<div style="background:var(--sur);border:1px solid var(--bdr);border-radius:14px;padding:14px;margin-top:14px">'+
+    '<div style="font-size:12px;font-weight:900;color:var(--t5);margin-bottom:6px">👫 A/B 雙用戶（選用）</div>'+
+    '<div style="font-size:11px;color:var(--t5);line-height:1.7;margin-bottom:10px">你們兩人各自用自己的同步碼（各自的裝置用自己的碼）；這裡再設定「我是誰」、以及「對方的同步碼」，畫面上就能把兩人的紀錄一起看，並標示是誰的。不影響上面的同步碼本身，也不會動到對方的資料（除非你另外編輯對方的某一筆紀錄）。目前只支援飲料紀錄，其他模組之後會陸續補上。</div>'+
+    '<div style="font-size:11px;color:var(--t5);margin-bottom:4px">這台裝置是</div>'+
+    '<div style="display:flex;gap:8px;margin-bottom:10px">'+idBtn(PERSON_A)+idBtn(PERSON_B)+'</div>'+
+    '<div style="display:flex;gap:8px;margin-bottom:6px">'+
+      '<input id="peer-code-input" placeholder="對方的同步碼" value="'+splitEsc(peerCode)+'" autocomplete="off" style="flex:1;padding:10px;border:1px solid var(--bdr);border-radius:11px;background:var(--bg);font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.5px;color:var(--t);text-transform:uppercase;outline:none">'+
+      '<button type="button" onclick="setPeerSyncCode(document.getElementById(\'peer-code-input\').value);toast(\'正在抓取對方資料…\');peerPull().then(function(){renderCal();if(curTab===\'stats\')renderStats();closeSyncSheet();openSyncSheet();})" style="padding:0 14px;border:none;border-radius:11px;background:var(--br);color:#fff;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap;touch-action:manipulation">套用</button>'+
+    '</div>'+
+    (peerCode?'<button type="button" onclick="setPeerSyncCode(\'\');toast(\'已取消\');renderCal();if(curTab===\'stats\')renderStats();closeSyncSheet();openSyncSheet();" style="width:100%;padding:8px;border:1px dashed var(--bdr);border-radius:9px;background:transparent;font-family:inherit;font-size:11px;font-weight:700;color:var(--t5);cursor:pointer;margin-bottom:8px;touch-action:manipulation">取消設定對方同步碼</button>':'')+
+    '<div style="font-size:11px;color:var(--t5)">目前狀態：'+splitEsc(peerStatus)+'</div>'+
+  '</div>';
+}
+
+// -- 舊資料分類遷移工具（已建立，刻意尚未接任何按鈕）--
+// 用途：A/B 架構上線前，現有 boba_recs 是「單一共用陣列」；這個工具依每筆紀錄的「紀錄者」欄位，
+// 把它分成「留在本機（我的）」跟「要搬到對方同步碼底下」兩堆，並真的執行搬移。
+// 這個動作沒辦法復原（搬過去的那些會從本機陣列移除、寫進對方的雲端資料），所以特意不接任何按鈕——
+// 之後要實際執行遷移前，請先明確告訴我，我會先帶你看 previewBobaMigration() 的預覽結果，確認無誤後才執行 executeBobaMigration()。
+function previewBobaMigration(){
+  const byRecorder={};
+  recs.forEach(r=>{ const k=r.recorder||'（空白）'; (byRecorder[k]=byRecorder[k]||[]).push(r); });
+  const mine=getOwnerIdentity();
+  return Object.keys(byRecorder).map(name=>({
+    recorder:name,
+    count:byRecorder[name].length,
+    suggestedAction: name===mine ? '留在本機' : '需人工確認（指定給誰）',
+  }));
+}
+async function executeBobaMigration(recorderNameForPeer){
+  // recorderNameForPeer：明確指定「紀錄者欄位等於這個名字的」才搬到對方同步碼；其他一律留在本機。
+  // 刻意要求明確指定、不自動用「猜的」，避免猜錯把不該搬的資料搬過去對方那邊。
+  if(!getPeerSyncCode()) throw new Error('尚未設定對方同步碼');
+  if(!recorderNameForPeer) throw new Error('必須指定要搬移的紀錄者名稱');
+  const toMove=recs.filter(r=>r.recorder===recorderNameForPeer);
+  const toKeep=recs.filter(r=>r.recorder!==recorderNameForPeer);
+  let moved=0,failed=0;
+  for(const entry of toMove){
+    try{ await peerApiCall('insert','boba_recs',null,entry); moved++; }
+    catch(e){ failed++; }
+  }
+  if(failed===0){ recs=toKeep; saveRecords(); renderCal(); if(curTab==='stats')renderStats(); }
+  return {moved,failed,keptLocal:toKeep.length,failedCount:failed};
+}
+// ============ /A/B 雙用戶 ============  
 function openSyncSheet(){
   closeSyncSheet();
   const on = !!(syncEnabled && syncCode);
@@ -2023,6 +2206,7 @@ function openSyncSheet(){
       '</div>'+
       actions+
       checkBlock+
+      abSectionHtml()+
     '</div>';
   sheet.onclick=(e)=>{ if(e.target===sheet) closeSyncSheet(); };
   document.body.appendChild(sheet); document.body.style.overflow='hidden';
@@ -6573,7 +6757,7 @@ function menuCardHtml(){
 function renderHome(){
   const page=document.getElementById('page-home');
   const now=new Date(),cY=now.getFullYear(),cM=p2(now.getMonth()+1);
-  const visDrinkRecs=visibleRecs(recs,'drinker','drink');
+  const visDrinkRecs=visibleRecs(mergedBobaRecs(),'drinker','drink');  
   const visMeals=visibleRecs(meals,'eater','food');
   const visTravels=visibleRecs(travels.map(r=>({...r,_person:r.panel==='a'?PERSON_A:PERSON_B})),'_person','travel');
   const drinkMonthRecs=visDrinkRecs.filter(r=>r.date?.startsWith(`${cY}-${cM}`));
@@ -8316,7 +8500,9 @@ function visibleRecs(allRecs,personField,moduleKey){
 function renderCal(){
   const page=document.getElementById('page-cal');
   const now=new Date(), todayStr=`${now.getFullYear()}-${p2(now.getMonth()+1)}-${p2(now.getDate())}`;
-  const visRecs=visibleRecs(recs,'drinker','drink');
+  const mergedAll=mergedBobaRecs(); // A/B雙用戶：我自己的陣列＋對方唯讀快取合併（沒設定對方同步碼時＝原本的recs，行為不變）
+  const abOn=!!getPeerSyncCode();
+  const visRecs=visibleRecs(mergedAll,'drinker','drink');
   const tot=visRecs.reduce((s,r)=>s+(Number(r.amount)||0),0);
   const myRecs=visRecs.filter(r=>r.drinker===currentUser||r.drinker==='Together');
   const mySpent=myRecs.reduce((s,r)=>s+(Number(r.amount)||0),0);
@@ -8325,8 +8511,8 @@ function renderCal(){
   const curTot=curMonthRecs.reduce((s,r)=>s+(Number(r.amount)||0),0);
   // 「誰請誰」屬於雙人關聯統計，需雙方互相開放權限（或超級模式）才顯示，否則僅顯示「我方視角看得到的部分」
   const canSeeSocial=superModeUnlocked||(canSeePerson('drink','XiaoGe','XiaoYan')&&canSeePerson('drink','XiaoYan','XiaoGe'));
-  const socialPaid=canSeeSocial?recs.filter(r=>r.payer===PERSON_A&&r.drinker===PERSON_B).reduce((s,r)=>s+(Number(r.amount)||0),0):null;
-  const socialOwed=canSeeSocial?recs.filter(r=>r.payer===PERSON_B&&r.drinker===PERSON_A).reduce((s,r)=>s+(Number(r.amount)||0),0):null;
+  const socialPaid=canSeeSocial?mergedAll.filter(r=>r.payer===PERSON_A&&r.drinker===PERSON_B).reduce((s,r)=>s+(Number(r.amount)||0),0):null;
+  const socialOwed=canSeeSocial?mergedAll.filter(r=>r.payer===PERSON_B&&r.drinker===PERSON_A).reduce((s,r)=>s+(Number(r.amount)||0),0):null;
 
   const daysInMonth=(y,m)=>new Date(y,m,0).getDate();
   const firstDay=(y,m)=>new Date(y,m-1,1).getDay();
@@ -8365,16 +8551,22 @@ function renderCal(){
       const isFut=r.date>todayStr;
       const iceLabel=IL[r.ice]||r.ice||'';const sugarLabel=SL[r.sugar]||r.sugar||'';
       const drinkStars=r.rating?'★'.repeat(r.rating)+'☆'.repeat(5-r.rating):'';
+      // A/B雙用戶：對方同步碼未設定時 abOn=false，下面3個變數都還原成原本的樣子（沒有標籤、按鈕一律走原本的本機編輯/刪除）
+      const ownerTag=abOn?`<span class="tg" style="background:${r._mine?'var(--crm)':'#e0e7ff'};color:${r._mine?'var(--br)':'#3730a3'}">${r._owner||''}</span>`:'';
+      const editBtn=(abOn&&!r._mine)?`<button onclick="openPeerEditBoba('${r.id}')" style="font-size:10px;padding:3px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--bg);color:var(--br);font-weight:700;cursor:pointer">✏️編輯</button>`
+        :`<button onclick="openForm('${r.date}','${r.id}')" style="font-size:10px;padding:3px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--bg);color:var(--br);font-weight:700;cursor:pointer">✏️編輯</button>`;
+      const delBtn=(abOn&&!r._mine)?`<button onclick="deletePeerBoba('${r.id}')" style="font-size:10px;padding:3px 8px;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:var(--warn);font-weight:700;cursor:pointer">🗑️</button>`
+        :`<button onclick="openDeleteModal('${r.id}')" style="font-size:10px;padding:3px 8px;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:var(--warn);font-weight:700;cursor:pointer">🗑️</button>`;
       recHtml+=`<div class="rc" style="${isFut?'border-left-color:#d97706':''}">
         <div><div class="rc-br">${r.brand||''}</div><div class="rc-nm">${r.drink||''}</div>
-        <div class="rc-tags"><span class="tg">${sugarLabel}</span><span class="tg">${iceLabel}</span>${r.topping&&r.topping!=='無'?`<span class="tg">${r.topping}</span>`:''}${r.size?`<span class="tg">${r.size}</span>`:''}</div>
+        <div class="rc-tags">${ownerTag}<span class="tg">${sugarLabel}</span><span class="tg">${iceLabel}</span>${r.topping&&r.topping!=='無'?`<span class="tg">${r.topping}</span>`:''}${r.size?`<span class="tg">${r.size}</span>`:''}</div>
         ${drinkStars?`<div style="font-size:12px;color:#fbbf24;margin-top:5px">${drinkStars}</div>`:''}
         ${r.ainote?`<div style="font-size:11px;color:var(--pur);margin-top:5px;font-style:italic">${r.ainote}</div>`:''}
         </div>
         <div class="rc-r"><div class="rc-amt">${r.currency||'NT$'}${r.amount||0}</div><div class="rc-tm">${r.time||''}</div>
         <div style="display:flex;gap:4px;margin-top:6px;justify-content:flex-end">
-          <button onclick="openForm('${r.date}','${r.id}')" style="font-size:10px;padding:3px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--bg);color:var(--br);font-weight:700;cursor:pointer">✏️編輯</button>
-          <button onclick="openDeleteModal('${r.id}')" style="font-size:10px;padding:3px 8px;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:var(--warn);font-weight:700;cursor:pointer">🗑️</button>
+          ${editBtn}
+          ${delBtn}
         </div></div></div>`;
     });
   }
@@ -11026,11 +11218,11 @@ function renderStats(){
     rangeStart=statDateStart;rangeEnd=statDateEnd;
   } else {
     // all / query：用全部紀錄的日期範圍
-    const dates=visibleRecs(recs,'drinker','drink').map(r=>r.date).filter(Boolean).sort();
+    const dates=visibleRecs(mergedBobaRecs(),'drinker','drink').map(r=>r.date).filter(Boolean).sort();
     rangeStart=dates[0]||`${cY}-01-01`;rangeEnd=dates[dates.length-1]||`${cY}-12-31`;
   }
 
-  let fRecs=visibleRecs(recs,'drinker','drink');
+  let fRecs=visibleRecs(mergedBobaRecs(),'drinker','drink');
   if(statFilter==='month')fRecs=fRecs.filter(r=>r.date?.startsWith(cY+'-'+cM));
   else if(statFilter==='year')fRecs=fRecs.filter(r=>r.date?.startsWith(String(cY)));
   else if(statFilter==='quarter')fRecs=fRecs.filter(r=>r.date>=rangeStart&&r.date<=rangeEnd);
