@@ -4729,7 +4729,7 @@ const IL = {normal:'正常冰',more:'多冰',less:'少冰',micro:'微冰',no_ice
 const SL = {'0':'無糖','0.5':'0.5分糖','1':'一分糖','2':'二分糖','3':'微糖','5':'半糖','7':'少糖','10':'全糖'};
 
 // --- 版本資訊與更新紀錄 ---
-const APP_VERSION = '26.14.0'; // ⚙️ 系統層版本：適用範圍無法明確劃分模組的改動（資料管理中心、完整備份與還原、首頁生活工具入口、回收桶、返回首頁、首頁全館總覽、統計中心、開場動畫、選單與權限設定、單人／雙人表單模式、規則顯示設定、雲端同步等）
+const APP_VERSION = '26.15.0'; // ⚙️ 系統層版本：適用範圍無法明確劃分模組的改動（資料管理中心、完整備份與還原、首頁生活工具入口、回收桶、返回首頁、首頁全館總覽、統計中心、開場動畫、選單與權限設定、單人／雙人表單模式、規則顯示設定、雲端同步等）
 const DRINK_VERSION = '22.7.0'; // 🧋 飲料模組獨立版本：沿用原全域版本號接續計算，僅飲料專屬功能變動計入
 const FOOD_VERSION = '6.4.0'; // 🍱 美食模組獨立版本：僅美食專屬功能變動計入，下次美食更新即為 V6 系列
 const TRAVEL_VERSION = '1.3.0'; // ✈️🚢 航班/船班模組獨立版本：全新模組，從 V1.0.0 起算
@@ -4765,6 +4765,16 @@ const UPDATE_POLICY = {
 const DEV_ORDER_POLICY = ['紀錄日常','數據統計','生活工具','設定'];
 
 const CHANGELOG = [
+  {
+    version:'26.15.0', type:'Minor', date:'2026/12/03',
+    items:[
+      '選單與權限設定：✏️ 更名視窗新增「改圖示」——首頁每個內建項目（美食紀錄、飲料紀錄、交通紀錄、分帳、集點卡、待去清單、收集整理、時光筆記、生活工具、全館總覽、設定、雲端同步、LINE紀錄）除了改名字，現在也能換圖示；跟自訂連結一樣，可以從常用圖示按一下選，也可以自己輸入任何表情符號（最多 8 個字元）；圖示欄位留空、或按「恢復原名／圖示」，就改回原本的',
+      '選單與權限設定：改過的圖示會立即反映在設定視窗列表、首頁卡片、全館總覽格子、下拉選單、首頁按鈕——跟改名字的時機、套用範圍完全一致；「原名：…」提示文字比照新增「原圖示：…」，改過圖示的項目會一併顯示原本的圖示',
+      '選單與權限設定：「恢復預設」（整頁重設）本來就會把所有項目一併改回預設，這次圖示也一起算在內，不用另外處理；下拉選單「選單目錄」最下面那一行、設定頁按鈕上的功能說明文字，都從「顯示／更名／新增／刪除／順序」更新為「顯示／更名／改圖示／新增／刪除／順序」',
+      '選單與權限設定：沒有動到的——圖示的驗證規則沿用自訂連結原本就有的規則（最多 8 個字元，留空就用原本的，不特別限制一定要是表情符號）；自訂連結原本就能改圖示的功能完全不變；資料一樣存在 menu_cfg 並跟著雲端同步，沒調整過圖示的人或舊版存下的設定都照樣能讀',
+    ],
+    reason:'使用者發現「選單與權限設定」只能幫內建項目改名字、沒辦法改圖示，跟自訂連結（新增時就能選圖示、之後也能再改）不一致；這次讓內建項目的 ✏️ 更名視窗也能一起改圖示，兩者功能對齊。純粹新增能力、不影響任何現有資料與操作，故列為 Minor，系統層版本由 v26.14.0 升至 v26.15.0。',
+  },
   {
     version:'🗂️ 收集整理 V1.0.0', type:'Minor', date:'2026/11/20',
     items:[
@@ -6172,7 +6182,8 @@ function menuResolve(){
     const removed=!e.locked&&c.removed===true;
     const visiblePref=e.locked?true:(c.visible===false?false:true); // 只有明確寫 false 才隱藏
     const label=menuCleanLabel(c.label)||e.label;                  // 使用者改過的名稱；沒改（或改壞了）就用原本的
-    return {id:e.id,label:label,defLabel:e.label,renamed:label!==e.label,icon:e.icon,entry:e,visible:visiblePref&&!removed,visiblePref:visiblePref,removed:removed,placement:placement,locked:e.locked,isNew:!e.builtin&&!e.custom&&cfg.seen.indexOf(e.id)<0};
+    const icon=(!e.custom&&menuCleanText(c.icon,8))||e.icon;       // 使用者改過的圖示；沒改（或改壞了）就用原本的（自訂連結的圖示另外存在custom，e.icon本身就是目前的）
+    return {id:e.id,label:label,defLabel:e.label,renamed:label!==e.label,icon:icon,iconChanged:icon!==e.icon,entry:e,visible:visiblePref&&!removed,visiblePref:visiblePref,removed:removed,placement:placement,locked:e.locked,isNew:!e.builtin&&!e.custom&&cfg.seen.indexOf(e.id)<0};
   });
   const out=list.sort(function(a,b){return ord.indexOf(a.id)-ord.indexOf(b.id);}); // 照使用者排的順序（沒排過＝程式裡登記的順序）：卡片、總覽格子、按鈕、下拉選單全部用這個順序
   out.names=cfg.names; // 兩個檢視的名稱跟著帶出去（menuDirectory 用）
@@ -6215,7 +6226,7 @@ function menuBarHtml(items,view){
   const row=function(x){
     return '<button type="button" role="menuitem" class="hm-it hm-d'+x.depth+(x.on?' on':'')+(x.kind==='cfg'?' hm-cfg':'')+'" data-act="'+x.kind+'" data-id="'+x.id+'"'+(x.on?' aria-current="true"':'')+' onclick="homeMenuPick(this)">'
       +'<span class="hm-i" aria-hidden="true">'+splitEsc(x.icon)+'</span>'
-      +(x.kind==='cfg'?'<span class="hm-lw"><span class="hm-l">'+splitEsc(x.label)+'</span><span class="hm-h">顯示／更名／新增／刪除／順序</span></span>':'<span class="hm-l">'+splitEsc(x.label)+'</span>') // 最下面這行的說明文字放在名稱下面一行，窄螢幕加上 🆕 也不會把名稱擠成兩行
+      +(x.kind==='cfg'?'<span class="hm-lw"><span class="hm-l">'+splitEsc(x.label)+'</span><span class="hm-h">顯示／更名／改圖示／新增／刪除／順序</span></span>':'<span class="hm-l">'+splitEsc(x.label)+'</span>') // 最下面這行的說明文字放在名稱下面一行，窄螢幕加上 🆕 也不會把名稱擠成兩行
       +(x.on?'<span class="hm-ck" aria-hidden="true">✓</span>':'')
       +(x.kind==='cfg'&&n?'<span class="hm-new">🆕 '+n+'</span>':'')
       +'</button>';
@@ -6332,6 +6343,7 @@ function menuDraftEntries(){
 function menuDraftEntry(id){return menuDraftEntries().find(function(e){return e.id===id;})||null;}
 function menuDraftDef(e){return (menuDraft&&menuOwn(menuDraft,e.id))?menuDraft[e.id]:null;}
 function menuDraftLabel(e){const d=menuDraftDef(e);return e.custom?e.label:((d&&menuCleanLabel(d.label))||e.label);}
+function menuDraftIcon(e){const d=menuDraftDef(e);return e.custom?e.icon:((d&&menuCleanText(d.icon,8))||e.icon);}
 function menuDraftRemoved(e){const d=menuDraftDef(e);return !e.locked&&!!d&&d.removed===true;}
 function menuDefaultDraft(){const d={};menuDraftEntries().forEach(function(e){d[e.id]={visible:true,placement:e.placement};});return d;}
 function menuDraftDefaultOrder(){return menuDraftEntries().map(function(e){return e.id;});}
@@ -6351,6 +6363,7 @@ function openMenuCfg(){
   rs.forEach(function(x){
     const d={visible:x.visiblePref,placement:x.placement};
     if(x.renamed&&!x.entry.custom)d.label=x.label;
+    if(x.iconChanged&&!x.entry.custom)d.icon=x.icon;
     if(x.removed)d.removed=true;
     menuDraft[x.id]=d;
   });
@@ -6394,7 +6407,7 @@ function menuCfgRender(){
   const NA=splitEsc(menuViewName('all',nm)),ND=splitEsc(menuViewName('daily',nm));
   const ed=function(v){return '<button type="button" class="mc-ed" data-mc="renview" data-view="'+v+'" aria-label="更名「'+splitEsc(menuViewName(v,nm))+'」" onclick="menuCfgRenameView(\''+v+'\')">✏️</button>';};
   let h='<div style="font-size:12px;color:var(--t5);line-height:1.75;margin-bottom:12px">'
-    +'勾選＝顯示在首頁；取消勾選＝先隱藏（只是不顯示這個選單項目，資料和功能都還在）。右邊的下拉選單可以改放到別的區，<b>▲▼ 調整同一區裡的順序，✏️ 更名，🗑 刪除</b>；也能用下面的按鈕新增自己的連結。<b>按「儲存設定」才會生效，立刻更新首頁，不用重新發布。</b></div>'
+    +'勾選＝顯示在首頁；取消勾選＝先隱藏（只是不顯示這個選單項目，資料和功能都還在）。右邊的下拉選單可以改放到別的區，<b>▲▼ 調整同一區裡的順序，✏️ 更名／改圖示，🗑 刪除</b>；也能用下面的按鈕新增自己的連結。<b>按「儲存設定」才會生效，立刻更新首頁，不用重新發布。</b></div>'
     +'<button type="button" id="menucfg-add" class="mc-add" onclick="menuCfgAdd()">＋ 新增選單項目（自訂連結）</button>'
     +'<div style="font-size:11px;color:var(--t5);line-height:1.7;background:var(--crm);border:1px solid var(--bdr);border-radius:12px;padding:10px 12px;margin-bottom:4px">'
     +'<div><b>🏠 '+NA+'</b>'+ed('all')+'：最高權限、全部頁面，永遠顯示（下拉選單的第一行）。</div>'
@@ -6407,9 +6420,14 @@ function menuCfgRender(){
     if(!members.length)h+='<div class="mc-empty" data-empty="'+p+'">目前這一區沒有項目</div>';
     members.forEach(function(e,i){
       const d=menuDraftDef(e)||{visible:true,placement:e.placement};
-      const lab=menuDraftLabel(e),sl=splitEsc(lab);
+          const lab=menuDraftLabel(e),sl=splitEsc(lab);
+      const ic=menuDraftIcon(e);
       const isNew=!e.builtin&&!e.custom&&cfg.seen.indexOf(e.id)<0;
       const renamed=!e.custom&&lab!==e.label;
+      const iconChanged=!e.custom&&ic!==e.icon;
+      const origParts=[];
+      if(renamed)origParts.push('原名：'+splitEsc(e.label));
+      if(iconChanged)origParts.push('原圖示：'+splitEsc(e.icon));
       let sel;
       if(e.locked){sel='<span class="mc-fixed">固定顯示</span>';}
       else{
@@ -6427,9 +6445,9 @@ function menuCfgRender(){
       h+='<div class="mc-row" data-id="'+e.id+'" data-sec="'+p+'">'
         +'<label class="mc-main">'
         +'<input type="checkbox" data-mc="vis" data-id="'+e.id+'"'+((e.locked||d.visible)?' checked':'')+(e.locked?' disabled':'')+' onchange="menuCfgSetVisible(\''+e.id+'\',this.checked)" style="width:20px;height:20px;flex:none">'
-        +'<span aria-hidden="true" style="font-size:20px;flex:none">'+splitEsc(e.icon)+'</span>'
+              +'<span aria-hidden="true" style="font-size:20px;flex:none">'+splitEsc(ic)+'</span>'
         +'<span class="mc-lw"><span class="mc-lbl">'+sl+'</span>'
-        +(renamed?'<small class="mc-orig">原名：'+splitEsc(e.label)+'</small>':'')
+        +(origParts.length?'<small class="mc-orig">'+origParts.join('／')+'</small>':'')
         +(e.custom?'<small class="mc-orig">'+splitEsc(menuLinkHost(e.url))+'</small>':'')+'</span>'
         +(isNew?'<span class="mc-new">🆕 新頁面</span>':'')
         +'</label><div class="mc-ctl">'+sel+mv+act+'</div></div>';
@@ -6627,16 +6645,20 @@ function menuCfgRename(id){
       }});
     return true;
   }
-  menuForm({title:'✏️ 更改名稱',sub:'原本的名稱是「'+e.label+'」。名稱留空，就會改回原本的名稱。',okLabel:'確定',focusAfter:after,
-    resetLabel:cur!==e.label?'恢復原名':'',
-    fields:[{key:'label',label:'名稱',value:cur,ph:e.label,hint:'最多 '+MENU_LABEL_MAX+' 個字'}],
-    onReset:function(){if(menuDraft&&menuDraft[id]){delete menuDraft[id].label;menuCfgRender();}},
+   const curIcon=menuDraftIcon(e);
+  menuForm({title:'✏️ 更改名稱／圖示',sub:'原本的名稱是「'+e.label+'」，圖示是「'+e.icon+'」。欄位留空，就會改回原本的。',okLabel:'確定',focusAfter:after,
+    resetLabel:(cur!==e.label||curIcon!==e.icon)?'恢復原名／圖示':'',
+    fields:[{key:'label',label:'名稱',value:cur,ph:e.label,hint:'最多 '+MENU_LABEL_MAX+' 個字'},{key:'icon',type:'icon',label:'圖示（可不填）',value:curIcon}],
+    onReset:function(){if(menuDraft&&menuDraft[id]){delete menuDraft[id].label;delete menuDraft[id].icon;menuCfgRender();}},
     onOk:function(v){
       const t=menuCleanText(v.label,1000);
       if(Array.from(t).length>MENU_LABEL_MAX)return {err:'名稱最多 '+MENU_LABEL_MAX+' 個字',key:'label'};
+      const ic=menuCleanText(v.icon,1000);
+      if(Array.from(ic).length>8)return {err:'圖示請填一個表情符號（最多 8 個字元），不想填就留空',key:'icon'};
       if(!menuDraft)return '';
       if(!menuDraft[id])menuDraft[id]={visible:true,placement:e.placement};
       if(!t||t===e.label)delete menuDraft[id].label;else menuDraft[id].label=t;
+      if(!ic||ic===e.icon)delete menuDraft[id].icon;else menuDraft[id].icon=ic;
       menuCfgRender();
       return '';
     }});
@@ -6716,8 +6738,10 @@ function menuCfgSave(){
       return;
     }
     const rec={};
-    const lab=menuCleanLabel(d.label);
+      const lab=menuCleanLabel(d.label);
     if(lab&&lab!==e.label)rec.label=lab;                       // 改過名稱才記（「設定」也可以更名）
+    const ic=menuCleanText(d.icon,8);
+    if(ic&&ic!==e.icon)rec.icon=ic;                             // 改過圖示才記（「設定」也可以改圖示）
     if(!e.locked){
       if(d.removed===true)rec.removed=true;                    // 刪除（內建項目只是從選單拿掉）
       if(d.visible===false)rec.visible=false;
@@ -6749,7 +6773,8 @@ function menuCardHtml(){
     +'    <div class="ct" style="text-transform:none;letter-spacing:0">🧭 選單與權限設定</div>\n'
     +'    <div style="font-size:12px;color:var(--t5);line-height:1.7;margin-bottom:12px">決定首頁「選單目錄」要顯示哪些項目、各項目放在哪一區、以及排列的順序；也可以幫項目更名、新增自己的連結、刪除不要的項目。「'+A+'」是全部頁面的主視角，永遠都在；「設定」固定顯示。按「儲存設定」立即生效，不用重新發布或修改程式。'
     +(n?'<br><b id="menu-card-new" style="color:#b45309">🆕 有 '+n+' 個新頁面可以設定</b>':'')+'</div>\n'
-    +'    <button id="menu-cfg-btn" onclick="openMenuCfg()" style="width:100%;padding:13px;border:1px solid var(--amb);border-radius:12px;background:var(--crm);color:var(--br);font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;touch-action:manipulation">🧭 選單設定（顯示・更名・新增・刪除・順序）</button>\n'
+    +'    <button id="menu-cfg-btn" onclick="openMenuCfg()" style="width:100%;padding:13px;border:1px solid var(--amb);border-radius:12px;background:var(--crm);color:var(--br);font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;touch-action:manipulation">🧭 選單設定（顯示・更名・改圖示・新增・刪除・順序）
+</button>\n'
     +'  </div>';
 }
 
