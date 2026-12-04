@@ -1908,8 +1908,7 @@ function buildMenuMessage(cfg, ctx, onlyMainId) {
     const buttons = [];
     const names = [];
     const cells = [];
-    subs.forEach((s) => { if (checkAvailability(s.functionId, ctx, cfg).ok) { const sendText = s.cmd || s.name; /* V10.9.0：格子／按鈕上顯示的是 name，實際送出的是 cmd（沒設就跟以前一樣送 name）；給「顯示要乾淨、但指令要帶參數」的格子用，例如剪刀石頭布拆成 4 格 */ buttons.push(btn(withEmoji(s.emoji, s.name), sendText)); names.push(s.name); cells.push(Object.assign({ label: withEmoji(s.emoji, s.name), text: sendText, emoji: s.emoji }, gridLabelParts(s.name, s.hint))); } });
-    const direct = !!(m.functionId && checkAvailability(m.functionId, ctx, cfg).ok);
+    subs.forEach((s) => { if (checkAvailability(s.functionId, ctx, cfg).ok) { const sendText = s.cmd || s.name; /* V10.9.0：格子／按鈕上顯示的是 name，實際送出的是 cmd（沒設就跟以前一樣送 name）；給「顯示要乾淨、但指令要帶參數」的格子用，例如剪刀石頭布拆成 4 格 */buttons.push((typeof s.functionId === 'string' && s.functionId.indexOf('url:') === 0 && s.direct) ? iconButton(withEmoji(s.emoji, s.name), sendText, 'secondary', { action: { type: 'uri', uri: s.functionId.slice(4) } }) : btn(withEmoji(s.emoji, s.name), sendText));
     if (collapsed) {
       if (buttons.length || direct) sections.push({ title: '', buttons: [btn(withEmoji(m.emoji, m.name), m.name)], names: [m.name], main: m });
       return;
