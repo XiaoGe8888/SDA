@@ -216,7 +216,13 @@ function sendCommandSilent(text){
 
 function callApi(text){
   var code = '';
-  try { code = localStorage.getItem('sync_code') || ''; } catch (e) {}
+  // 同步碼只有在「雲端同步」真的是開啟狀態（沒按過「停用同步」）時才算數——
+  // 跟App其他地方判斷要不要用同步碼的邏輯（sync_enabled + sync_code 兩個都要）完全一致，
+  // 不然使用者在App裡按過「停用同步」之後，裝置裡其實還留著舊的同步碼，這裡沒檢查
+  // 這個開關的話會誤用那組已經停用的碼，跟「雲端同步」畫面顯示的狀態對不起來。
+  try {
+    if (localStorage.getItem('sync_enabled') === '1') code = localStorage.getItem('sync_code') || '';
+  } catch (e) {}
   return fetch('/api/calnote', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
