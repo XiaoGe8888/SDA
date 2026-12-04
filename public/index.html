@@ -4729,7 +4729,7 @@ const IL = {normal:'正常冰',more:'多冰',less:'少冰',micro:'微冰',no_ice
 const SL = {'0':'無糖','0.5':'0.5分糖','1':'一分糖','2':'二分糖','3':'微糖','5':'半糖','7':'少糖','10':'全糖'};
 
 // --- 版本資訊與更新紀錄 ---
-const APP_VERSION = '26.15.0'; // ⚙️ 系統層版本：適用範圍無法明確劃分模組的改動（資料管理中心、完整備份與還原、首頁生活工具入口、回收桶、返回首頁、首頁全館總覽、統計中心、開場動畫、選單與權限設定、單人／雙人表單模式、規則顯示設定、雲端同步等）
+const APP_VERSION = '26.15.1'; // ⚙️ 系統層版本：適用範圍無法明確劃分模組的改動（資料管理中心、完整備份與還原、首頁生活工具入口、回收桶、返回首頁、首頁全館總覽、統計中心、開場動畫、選單與權限設定、單人／雙人表單模式、規則顯示設定、雲端同步等）
 const DRINK_VERSION = '22.7.0'; // 🧋 飲料模組獨立版本：沿用原全域版本號接續計算，僅飲料專屬功能變動計入
 const FOOD_VERSION = '6.4.0'; // 🍱 美食模組獨立版本：僅美食專屬功能變動計入，下次美食更新即為 V6 系列
 const TRAVEL_VERSION = '1.3.0'; // ✈️🚢 航班/船班模組獨立版本：全新模組，從 V1.0.0 起算
@@ -4765,6 +4765,15 @@ const UPDATE_POLICY = {
 const DEV_ORDER_POLICY = ['紀錄日常','數據統計','生活工具','設定'];
 
 const CHANGELOG = [
+  {
+    version:'26.15.1', type:'Patch', date:'2026/12/04',
+    items:[
+      '選單與權限設定：「選單目錄」下拉選單裡，美食紀錄／飲料紀錄／交通紀錄／分帳／集點卡／待去清單／收集整理／時光筆記／生活工具／全館總覽／設定／雲端同步／LINE紀錄這 13 個內建項目，圖示從原本的emoji文字換成向量圖示，風格跟App其他按鈕／欄位（拍照、定位…）一致，各項目視覺更統一；選單目錄最上面「🏠 日常小秘書」「📒 日常紀錄」兩個檢視、最下面「選單與權限設定」這一行，也一併換成對應的向量圖示',
+      '選單與權限設定：如果有自己在「✏️ 更改名稱／圖示」把某一項的圖示改成別的emoji，那一項會維持顯示你改過的emoji，不會被換成向量圖示（兩套圖示系統不會互相打架）；自訂連結也不受影響，一律還是顯示你輸入的emoji',
+      '沒有動到的——只有「選單目錄」這個下拉選單換成向量圖示；設定頁的選單清單、首頁的紀錄卡片、全館總覽格子等其他顯示圖示的地方，繼續跟以前一樣顯示emoji文字，之後想一併換掉可以再說；「✏️ 更改名稱／圖示」本身的輸入／選擇方式完全不變',
+    ],
+    reason:'使用者希望「選單目錄」的圖示從emoji文字改成實際的圖像，讓畫面更像一個完整設計過的App；跟使用者確認過方向後，選擇新畫一套跟App本身細線條風格一致的向量圖示（而不是沿用LINE機器人既有的另一種風格），並先只套用在「選單目錄」這個下拉選單（範圍最小、風險最低），之後想擴大到其他地方可以再評估。純粹是圖示的呈現方式改變、保留原本emoji做為使用者自訂時的顯示內容，不影響任何資料結構或操作邏輯，故列為 Patch，系統層版本由 v26.15.0 升至 v26.15.1。',
+  },
   {
     version:'26.15.0', type:'Minor', date:'2026/12/03',
     items:[
@@ -6063,7 +6072,35 @@ registerMenuItem({id:'sync',label:'雲端同步',icon:'☁️',placement:'single
 registerMenuItem({id:'line',label:'LINE紀錄',icon:'📱',placement:'single',builtin:true,open:function(){openLineLog();}});
 // v26.8.0：首頁「🧰 生活工具」＝飲料裡那整套生活工具的複本（不用先進飲料）。是使用者指定要加的內建項目（builtin：不標 🆕），登記在最後面：「選單設定」裡自動有一列，可以隱藏／更名／調順序／放到別區；預設放在「日常紀錄」（首頁卡片），排在最後
 registerMenuItem({id:'tools',label:'生活工具',icon:'🧰',placement:'daily',builtin:true,open:function(){enterTools();}});
-
+// Icon 圖示（選單目錄專用）：內建項目「還沒被使用者自己改過圖示」時，顯示跟App其他按鈕/欄位同一種風格的向量圖示，
+// 取代原本的emoji文字，各項目之間視覺更一致；使用者自己在「✏️ 更改名稱／圖示」改過的圖示、以及自訂連結，
+// 一律還是顯示原本輸入的emoji文字（兩套圖示系統不會互相打架）。只用在「選單目錄」下拉選單這個地方；
+// 設定頁的選單清單、首頁卡片等其他顯示圖示的地方不受影響，繼續跟以前一樣顯示emoji文字。
+const MENU_ICON_SVG={
+  all:'<path d="M7 4h10a1 1 0 011 1v15a1 1 0 01-1 1H7a2 2 0 01-2-2V6a2 2 0 012-2z"/><path d="M9 8h6"/><path d="M9 11h6"/><path d="M9 14h4"/>',
+  daily:'<rect x="5.5" y="4" width="13" height="17" rx="2"/><rect x="9" y="2.5" width="6" height="3.6" rx="1.2"/><path d="M9 11h6M9 14.5h6M9 18h3.5"/>',
+  cfg:'<path d="M4 7h10M18 7h2M4 17h2M8 17h12"/><circle cx="16" cy="7" r="2.1"/><circle cx="6" cy="17" r="2.1"/>',
+  food:'<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M12 12V8.5"/><path d="M9.3 7c0-1.1.6-1.9 1.4-2.3M14.7 7c0-1.1-.6-1.9-1.4-2.3"/>',
+  drink:'<path d="M6 8h12l-1.2 11.3a1 1 0 01-1 .7H8.2a1 1 0 01-1-.7L6 8z"/><path d="M5 8h14"/><path d="M14.5 3.5l1.5 4.5"/>',
+  travel:'<path d="M21 3L3 10.5l7 2.5m0 0l2.5 7L21 3M10 13l5 5"/>',
+  split:'<path d="M6 3.5h12V21l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3L6 21V3.5z"/><path d="M9 8h6M9 11.5h6M9 15h4"/>',
+  sticker:'<path d="M12 4l2.4 5.4 5.6.5-4.2 3.7 1.3 5.5L12 16.6 6.9 19.6l1.3-5.5L4 10.3l5.6-.5L12 4z"/>',
+  wish:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><path d="M12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z"/>',
+  collect:'<path d="M3 7a1 1 0 011-1h5l2 2h9a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1z"/>',
+  timenote:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.5 2"/>',
+  overview:'<path d="M5 19V11M12 19V5M19 19v-6"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.4M12 19.1v2.4M4.2 7l2.1 1.2M17.7 15.8l2.1 1.2M2.5 12h2.4M19.1 12h2.4M4.2 17l2.1-1.2M17.7 8.2l2.1-1.2M7 4.2L8.2 6.3M15.8 17.7l1.2 2.1"/>',
+  sync:'<path d="M7 18a4.5 4.5 0 01-.5-8.97A5.5 5.5 0 0117 8.5a4 4 0 010 8H7z"/>',
+  line:'<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>',
+  tools:'<rect x="3" y="9" width="18" height="10" rx="1.5"/><path d="M8 9V6.5a2 2 0 012-2h4a2 2 0 012 2V9"/><path d="M3 13.5h18"/>',
+};
+function menuIconHtml(id,icon){
+  const svg=MENU_ICON_SVG[id];
+  if(!svg)return splitEsc(icon); // 沒有對應向量圖示（例如自訂連結）：照舊顯示emoji文字
+  const def=MENU_REGISTRY.find(function(e){return e.id===id;});
+  if(def&&icon!==def.icon)return splitEsc(icon); // 使用者自己改過這一項的圖示：維持顯示使用者輸入的emoji，不換成向量圖示
+  return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block" aria-hidden="true">'+svg+'</svg>';
+}
 // ----- 小工具：整理使用者輸入／存檔裡的文字、圖示、網址（所有名稱都先經過這裡，才會進到畫面）-----
 function menuCleanText(v,max){ // 去掉換行與看不見的控制字元、前後空白；最多 max 個「字」（用字算，表情符號不會被切成一半）
   if(typeof v!=='string')return '';
@@ -6225,7 +6262,7 @@ function menuBarHtml(items,view){
   const n=menuNewCount();
   const row=function(x){
     return '<button type="button" role="menuitem" class="hm-it hm-d'+x.depth+(x.on?' on':'')+(x.kind==='cfg'?' hm-cfg':'')+'" data-act="'+x.kind+'" data-id="'+x.id+'"'+(x.on?' aria-current="true"':'')+' onclick="homeMenuPick(this)">'
-      +'<span class="hm-i" aria-hidden="true">'+splitEsc(x.icon)+'</span>'
+      +'<span class="hm-i" aria-hidden="true">'+menuIconHtml(x.id,x.icon)+'</span>'
       +(x.kind==='cfg'?'<span class="hm-lw"><span class="hm-l">'+splitEsc(x.label)+'</span><span class="hm-h">顯示／更名／改圖示／新增／刪除／順序</span></span>':'<span class="hm-l">'+splitEsc(x.label)+'</span>') // 最下面這行的說明文字放在名稱下面一行，窄螢幕加上 🆕 也不會把名稱擠成兩行
       +(x.on?'<span class="hm-ck" aria-hidden="true">✓</span>':'')
       +(x.kind==='cfg'&&n?'<span class="hm-new">🆕 '+n+'</span>':'')
@@ -6236,7 +6273,7 @@ function menuBarHtml(items,view){
   return '<div id="home-menu"><div class="hm-wrap">'
     +'<button type="button" id="home-menu-btn" class="hm-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="home-menu-panel" onclick="homeMenuToggle()">'
     +'<span class="hm-ico" aria-hidden="true">🧭</span>'
-    +'<span class="hm-txt"><span class="hm-ttl">選單目錄'+(n?' 🆕':'')+'</span><span class="hm-cur" id="home-menu-cur">'+splitEsc(cur.icon)+' '+splitEsc(cur.label)+'</span></span>'
+    +'<span class="hm-txt"><span class="hm-ttl">選單目錄'+(n?' 🆕':'')+'</span><span class="hm-cur" id="home-menu-cur">'+menuIconHtml(cur.id,cur.icon)+' '+splitEsc(cur.label)+'</span></span>'
     +'<span class="hm-arw" aria-hidden="true">▾</span></button>'
     +'<div id="home-menu-panel" class="hm-panel" role="menu" aria-label="選單目錄"><div class="hm-list">'+list+'</div><div class="hm-foot">'+foot+'</div></div>'
     +'</div></div>';
