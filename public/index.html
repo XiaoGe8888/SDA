@@ -7532,15 +7532,13 @@ function lcAddMain(){
   lcForm('新增主選單',lcMainFields(),{name:'',emoji:'',scope:'both',layout:'list',functionId:'',url:''},v=>{const fid=lcFnSubmitId(v);if(v.functionId==='__url__'&&!fid)return false;return lcCommit(c=>{const n=c.mainMenus.reduce((a,x)=>Math.max(a,x.order),0)+1;c.mainMenus.push({id:lcId('m_'),name:v.name,emoji:v.emoji,order:n,enabled:true,scope:v.scope,functionId:fid||null,layout:v.layout==='grid'?'grid':'list'});},'✅ 已新增主選單');});
 }
 function lcAddSub(mainId){
-  lcForm('新增子選單',lcSubFields(),{name:'',emoji:'',hint:'',functionId:'drink',url:''},v=>{const fid=lcFnSubmitId(v);if(v.functionId==='__url__'&&!fid)return false;return lcCommit(c=>{const n=c.subMenus.filter(s=>s.mainId===mainId).reduce((a,x)=>Math.max(a,x.order),0)+1;c.subMenus.push({id:lcId('s_'),mainId,name:v.name,emoji:v.emoji,order:n,enabled:true,functionId:fid,hint:v.hint||''});},'✅ 已新增子選單');});
-}
+lcForm('新增子選單',lcSubFields(),{name:'',emoji:'',hint:'',functionId:'drink',url:'',direct:false},v=>{const fid=lcFnSubmitId(v);if(v.functionId==='__url__'&&!fid)return false;return lcCommit(c=>{const n=c.subMenus.filter(s=>s.mainId===mainId).reduce((a,x)=>Math.max(a,x.order),0)+1;c.subMenus.push({id:lcId('s_'),mainId,name:v.name,emoji:v.emoji,order:n,enabled:true,functionId:fid,hint:v.hint||'',direct:!!v.direct});},'✅ 已新增子選單');});}
 function lcFind(c,kind,id){return (kind==='main'?c.mainMenus:kind==='sub'?c.subMenus:c.keywords).find(x=>x.id===id);}
 function lcEdit(kind,id){
   const cur=lcFind(lc.cfg,kind,id);if(!cur)return;
   const curUrl=cur.functionId&&String(cur.functionId).indexOf('url:')===0?String(cur.functionId).slice(4):'';
   if(kind==='main')lcForm('編輯主選單',lcMainFields(),{name:cur.name,emoji:cur.emoji,scope:cur.scope,layout:cur.layout==='grid'?'grid':'list',functionId:curUrl?'__url__':(cur.functionId||''),url:curUrl},v=>{const fid=lcFnSubmitId(v);if(v.functionId==='__url__'&&!fid)return false;return lcCommit(c=>{Object.assign(lcFind(c,'main',id),{name:v.name,emoji:v.emoji,scope:v.scope,layout:v.layout==='grid'?'grid':'list',functionId:fid||null});});});
-  else if(kind==='sub')lcForm('編輯子選單',lcSubFields(),{name:cur.name,emoji:cur.emoji,hint:cur.hint||'',functionId:curUrl?'__url__':cur.functionId,url:curUrl},v=>{const fid=lcFnSubmitId(v);if(v.functionId==='__url__'&&!fid)return false;return lcCommit(c=>{Object.assign(lcFind(c,'sub',id),{name:v.name,emoji:v.emoji,hint:v.hint||'',functionId:fid});});});
-  else lcKwForm(cur);
+else if(kind==='sub')lcForm('編輯子選單',lcSubFields(),{name:cur.name,emoji:cur.emoji,hint:cur.hint||'',functionId:curUrl?'__url__':cur.functionId,url:curUrl,direct:!!cur.direct},v=>{const fid=lcFnSubmitId(v);if(v.functionId==='__url__'&&!fid)return false;return lcCommit(c=>{Object.assign(lcFind(c,'sub',id),{name:v.name,emoji:v.emoji,hint:v.hint||'',functionId:fid,direct:!!v.direct});});});  else lcKwForm(cur);
 }
 function lcToggle(kind,id){
   const cur=lcFind(lc.cfg,kind,id);if(!cur)return;
