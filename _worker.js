@@ -4398,8 +4398,7 @@ async function handleCalnoteWeb(request, env) {
   if (!kv) return friendly('伺服器目前沒有連接資料庫，請稍後再試。');
   let userId;
   try { userId = await kv.get('line:codesync:' + code); } catch (e) { userId = null; }
-  if (!userId) return friendly('這組同步碼還沒連結 LINE 身分，請先在 LINE 對機器人重新傳一次「同步碼 ' + code + '」綁定一次（只要綁定一次之後，網頁版時光筆記就能正常使用）。');
-
+  if (!userId) return friendly('這組同步碼尚未連結 LINE 身分，請依序完成以下兩步驟：\n\n1. 先至「☁️ 雲端同步」設定您的雲端同步碼。\n2. 將這組同步碼「' + code + '」傳送給 LINE 機器人進行綁定。\n3. （只需綁定一次，完成後網頁版時光筆記即可正常使用）');
   let res;
   try {
     const controller = new AbortController();
@@ -7591,8 +7590,8 @@ async function rec4StartVersionPhoto(ctx, ev, token, env, cfg, msg) {
 // （官方帳號看起來沒更新時，先用這個查：傳「機器人版本」給官方帳號，或打開 /api/health 看 worker 欄位）
 // 只回報版本，以及各項「有沒有設定」（是／否）；不會顯示任何金鑰、密碼或同步碼本身。
 // ============================================================
-const BOT_LINE_VERSION = '10.13.2'; // 要跟網頁 index.html 的 LINE_VERSION、BUILD_ID 一致（backend105 測試會逐一比對）
-const BOT_BUILD = '2026-11-19d';
+const BOT_LINE_VERSION = '10.13.3'; // 要跟網頁 index.html 的 LINE_VERSION、BUILD_ID 一致（backend105 測試會逐一比對）
+const BOT_BUILD = '2026-12-03a';
 const BOT_VERSION_CMD_RE = /^(機器人版本|機器人版號|bot版本)$/i;
 async function botVersionText(env, userId) {
   const lines = [
