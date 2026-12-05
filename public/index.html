@@ -7336,14 +7336,14 @@ function openLineCfg(){
     +lcBtn('← 返回設定','closeLineCfg()',{pad:'7px 12px',fs:'13px',color:'var(--br)'})
     +'<div style="font-size:12px;font-weight:900;color:var(--bd);line-height:1.4">📡 LINE官方帳號 × 智慧關鍵字辨識 × LINE群組使用權限</div></div>'
     +'<div id="lc-tabs" style="display:flex;gap:6px;padding:8px 12px;overflow-x:auto;background:var(--sur);border-bottom:1px solid var(--bdr)"></div>'
-    +'<div id="lc-body" style="flex:1;overflow-y:auto;padding:12px 14px 40px"></div>';
+    +'<div id="lc-body" style="flex:1;overflow-y:auto;padding:12px 14px 40px"></div>';document.body.classList.add('mc-open');
   document.body.appendChild(m);
   document.body.style.overflow='hidden';
   lcLoad();
 }
 function closeLineCfg(){
   const m=document.getElementById('linecfg-modal');if(m)m.remove();
-  const f=document.getElementById('lc-form');if(f)f.remove();
+  const f=document.getElementById('lc-form');if(f)f.remove();document.body.classList.remove('mc-open');
   document.body.style.overflow='';
 }
 // V11.0：後台管理面板只在「開啟／登入那一刻」抓一次 lc.cfg，之後就算資料在雲端被別的裝置／瀏覽器改掉，這個分頁也不會知道——
