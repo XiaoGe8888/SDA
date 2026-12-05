@@ -12975,7 +12975,7 @@ function renderSettingsBudget(){
     body.innerHTML=`
       <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
         <div style="font-size:13px;color:var(--t5)">NT$</div>
-        <input type="number" id="food-budget-input" value="${foodBudget}" style="flex:1;padding:10px 12px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);font-family:inherit;font-size:16px;font-weight:900;color:var(--bd);outline:none">
+        <input type="number" id="food-budget-input" value="${foodBudget}" style="flex:1;min-width:0;padding:10px 12px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);font-family:inherit;font-size:16px;font-weight:900;color:var(--bd);outline:none">
         <button onclick="saveFoodBudgetInput()" style="padding:10px 18px;border:none;border-radius:10px;background:var(--br);color:#fff;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer">儲存</button>
       </div>
       <div style="font-size:12px;color:var(--t5);line-height:1.6">設定後會在美食紀錄月曆頁面顯示預算使用進度，與飲料預算完全分開計算。</div>`;
@@ -12983,7 +12983,7 @@ function renderSettingsBudget(){
     body.innerHTML=`
       <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
         <div style="font-size:13px;color:var(--t5)">NT$</div>
-        <input type="number" id="travel-budget-input" value="${travelBudget}" style="flex:1;padding:10px 12px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);font-family:inherit;font-size:16px;font-weight:900;color:var(--bd);outline:none">
+        <input type="number" id="travel-budget-input" value="${travelBudget}" style="flex:1;min-width:0;padding:10px 12px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg);font-family:inherit;font-size:16px;font-weight:900;color:var(--bd);outline:none">
         <button onclick="saveTravelBudgetInput()" style="padding:10px 18px;border:none;border-radius:10px;background:var(--br);color:#fff;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer">儲存</button>
       </div>
       <div style="font-size:12px;color:var(--t5);line-height:1.6">設定後會在交通紀錄月曆頁面顯示交通預算使用進度，與飲料／美食預算完全分開計算。</div>`;
