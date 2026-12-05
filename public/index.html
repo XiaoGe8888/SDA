@@ -6108,8 +6108,7 @@ function menuIconHtml(id,icon,size){const s=size||18;
   if(!svg)return splitEsc(icon); // 沒有對應向量圖示（例如自訂連結）：照舊顯示emoji文字
   const def=MENU_REGISTRY.find(function(e){return e.id===id;});
   if(def&&icon!==def.icon)return splitEsc(icon); // 使用者自己改過這一項的圖示：維持顯示使用者輸入的emoji，不換成向量圖示
-width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle" aria-hidden="true">'+svg+'</svg>';// ----- 小工具：整理使用者輸入／存檔裡的文字、圖示、網址（所有名稱都先經過這裡，才會進到畫面）-----
-function menuCleanText(v,max){ // 去掉換行與看不見的控制字元、前後空白；最多 max 個「字」（用字算，表情符號不會被切成一半）
+return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle" aria-hidden="true">'+svg+'</svg>';}// ----- 小工具：整理使用者輸入／存檔裡的文字、圖示、網址（所有名稱都先經過這裡，才會進到畫面）-----function menuCleanText(v,max){ // 去掉換行與看不見的控制字元、前後空白；最多 max 個「字」（用字算，表情符號不會被切成一半）
   if(typeof v!=='string')return '';
   const s=v.replace(/[\u0000-\u001f\u007f\u2028\u2029\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]+/g,' ').replace(/\s+/g,' ').trim();
   return Array.from(s).slice(0,max).join('');
