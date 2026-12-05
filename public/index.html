@@ -12736,7 +12736,8 @@ ${menuCardHtml()}
       <button onclick="setSettingsTab('drink')" id="settings-tab-drink" class="fmt-toggle-btn${settingsTab==='drink'?' active':''}" style="flex:1;padding:10px;border-radius:10px;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;touch-action:manipulation">${sysIconHtml('drink','🧋',14)} 飲料設定</button>
       <button onclick="setSettingsTab('food')" id="settings-tab-food" class="fmt-toggle-btn${settingsTab==='food'?' active':''}" style="flex:1;padding:10px;border-radius:10px;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;touch-action:manipulation">${sysIconHtml('food','🍱',14)} 美食設定</button>
       <button onclick="setSettingsTab('travel')" id="settings-tab-travel" class="fmt-toggle-btn${settingsTab==='travel'?' active':''}" style="flex:1;padding:10px;border-radius:10px;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;touch-action:manipulation">${sysIconHtml('travel','🚆',14)} 交通設定</button>
-    <div id="settings-budget-body"></div>
+</div>
+<div id="settings-budget-body"></div>
   </div>
   <div class="chart-card">
     <div style="text-align:center;margin-bottom:4px">
@@ -12853,7 +12854,7 @@ ${menuCardHtml()}
       </div>
     </div>
     <div style="font-size:12px;color:var(--t5);line-height:1.7;margin-bottom:12px">管理 LINE 的功能選單、關鍵字辨識規則，以及集點卡、待去清單等功能在「1對1」與「群組」的使用權限。設定存放在伺服器，LINE 機器人每則訊息都會依照這裡的設定執行。</div>
-    <button onclick="openLineCfg()" style="width:100%;padding:13px;border:1px solid var(--amb);border-radius:12px;background:var(--crm);color:var(--br);font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;touch-action:manipulation">${sysIconHtml('dish','📡',16)} 開啟管理</button></div>\;`
+    <button onclick="openLineCfg()" style="width:100%;padding:13px;border:1px solid var(--amb);border-radius:12px;background:var(--crm);color:var(--br);font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;touch-action:manipulation">${sysIconHtml('dish','📡',16)} 開啟管理</button></div>`;
   renderSettingsBudget();
   renderAccountList();
 }
