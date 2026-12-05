@@ -6103,14 +6103,12 @@ const MENU_ICON_SVG={
   line:'<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>',
   tools:'<rect x="3" y="9" width="18" height="10" rx="1.5"/><path d="M8 9V6.5a2 2 0 012-2h4a2 2 0 012 2V9"/><path d="M3 13.5h18"/>',
 };
-function menuIconHtml(id,icon){
+function menuIconHtml(id,icon,size){const s=size||18;
   const svg=MENU_ICON_SVG[id];
   if(!svg)return splitEsc(icon); // 沒有對應向量圖示（例如自訂連結）：照舊顯示emoji文字
   const def=MENU_REGISTRY.find(function(e){return e.id===id;});
   if(def&&icon!==def.icon)return splitEsc(icon); // 使用者自己改過這一項的圖示：維持顯示使用者輸入的emoji，不換成向量圖示
-  return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block" aria-hidden="true">'+svg+'</svg>';
-}
-// ----- 小工具：整理使用者輸入／存檔裡的文字、圖示、網址（所有名稱都先經過這裡，才會進到畫面）-----
+width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle" aria-hidden="true">'+svg+'</svg>';// ----- 小工具：整理使用者輸入／存檔裡的文字、圖示、網址（所有名稱都先經過這裡，才會進到畫面）-----
 function menuCleanText(v,max){ // 去掉換行與看不見的控制字元、前後空白；最多 max 個「字」（用字算，表情符號不會被切成一半）
   if(typeof v!=='string')return '';
   const s=v.replace(/[\u0000-\u001f\u007f\u2028\u2029\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]+/g,' ').replace(/\s+/g,' ').trim();
@@ -6364,13 +6362,13 @@ function openMenuItem(id){
 // 新登記、沒有專屬畫面的項目：用通用的卡片／按鈕
 function menuGenericCard(x){
   return '    <div onclick="openMenuItem(\''+x.id+'\')" class="dc-card" style="text-align:center;padding:20px 8px;touch-action:manipulation">\n'
-    +'      <div style="margin-bottom:8px;font-size:30px;line-height:34px" aria-hidden="true">'+splitEsc(x.icon)+'</div>\n'
+    +'      <div style="margin-bottom:8px;font-size:30px;line-height:34px" aria-hidden="true">'+menuIconHtml(x.id,x.icon,30)+'</div>\n'
     +'      <div class="dc-title" style="justify-content:center;font-size:13px">'+splitEsc(x.label)+'</div>\n'
     +'      <div class="dc-sub" style="margin-top:4px;font-size:10px">'+splitEsc(x.entry&&x.entry.custom?(menuLinkHost(x.entry.url)||'連結')+' ↗':'點一下開啟')+'</div>\n'
     +'    </div>';
 }
 function menuGenericBtn(x){
-  return '  <button onclick="openMenuItem(\''+x.id+'\')" style="margin:12px 16px 0;width:calc(100% - 32px);padding:14px;border:1px solid var(--bdr);border-radius:14px;background:var(--sur);color:var(--bd);font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:8px"><span style="font-size:16px" aria-hidden="true">'+splitEsc(x.icon)+'</span>'+splitEsc(x.label)+'</button>';
+  return '  <button onclick="openMenuItem(\''+x.id+'\')" style="margin:12px 16px 0;width:calc(100% - 32px);padding:14px;border:1px solid var(--bdr);border-radius:14px;background:var(--sur);color:var(--bd);font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:8px"><span style="font-size:16px" aria-hidden="true">'+menuIconHtml(x.id,x.icon,16)+'</span>'+splitEsc(x.label)+'</button>';
 }
 
 // ----- 設定頁：「選單設定」視窗（顯示／分區／順序／更名／新增／刪除）-----
@@ -6491,7 +6489,7 @@ function menuCfgRender(){
       h+='<div class="mc-row" data-id="'+e.id+'" data-sec="'+p+'">'
         +'<label class="mc-main">'
         +'<input type="checkbox" data-mc="vis" data-id="'+e.id+'"'+((e.locked||d.visible)?' checked':'')+(e.locked?' disabled':'')+' onchange="menuCfgSetVisible(\''+e.id+'\',this.checked)" style="width:20px;height:20px;flex:none">'
-              +'<span aria-hidden="true" style="font-size:20px;flex:none">'+splitEsc(ic)+'</span>'
+        +'<span aria-hidden="true" style="font-size:20px;flex:none">'+menuIconHtml(e.id,ic,20)+'</span>'
         +'<span class="mc-lw"><span class="mc-lbl">'+sl+'</span>'
         +(origParts.length?'<small class="mc-orig">'+origParts.join('／')+'</small>':'')
         +(e.custom?'<small class="mc-orig">'+splitEsc(menuLinkHost(e.url))+'</small>':'')+'</span>'
@@ -6504,7 +6502,7 @@ function menuCfgRender(){
     h+='<div class="mc-sec" data-sec="bin"><span>🗑 已刪除的項目（'+gone.length+'）</span><small>只是從選單拿掉，資料和功能都還在；按「加回」就會放回原本的位置</small></div>';
     gone.forEach(function(e){
       h+='<div class="mc-binrow" data-id="'+e.id+'" data-sec="bin">'
-        +'<div class="mc-main" style="cursor:default"><span aria-hidden="true" style="font-size:20px;flex:none;opacity:.55">'+splitEsc(e.icon)+'</span>'
+        +'<div class="mc-main" style="cursor:default"><span aria-hidden="true" style="font-size:20px;flex:none;opacity:.55">'+menuIconHtml(e.id,e.icon,20)+'</span>'
         +'<span class="mc-lw"><span class="mc-lbl" style="opacity:.7">'+splitEsc(menuDraftLabel(e))+'</span></span></div>'
         +'<div class="mc-ctl"><button type="button" class="mc-restore" data-mc="restore" data-id="'+e.id+'" onclick="menuCfgRestore(\''+e.id+'\')">↩ 加回</button></div></div>';
     });
