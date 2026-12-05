@@ -1387,8 +1387,7 @@ function sanitizeConfig(input) {
     if (!isValidFn(functionId, mainIds)) { errors.push('子選單「' + name + '」沒有對應到有效的功能'); return; }
     subIds.add(id);
     const ds = d.subMenus.find((x) => x.id === id);
-    subs.push({ id, mainId: str(s.mainId, 40), name, emoji: str(s.emoji, 8), order: num(s.order, i + 1), enabled: bool(s.enabled, true), functionId, hint: s.hint === undefined ? (ds && ds.hint) || '' : str(s.hint, 12), cmd: s.cmd === undefined ? (ds && ds.cmd) || '' : str(s.cmd, 40) }); // V10.5：九宮格格子上的小字；沒存過的舊設定照預設，存成空白的就是不顯示。V10.9.0：cmd＝格子實際送出的隱藏指令（沒設就送 name，見 buildMenuMessage）；一樣是沒存過照預設、存成空白就是沒有覆蓋
-  });
+subs.push({ id, mainId: str(s.mainId, 40), name, emoji: str(s.emoji, 8), order: num(s.order, i + 1), enabled: bool(s.enabled, true), functionId, hint: s.hint === undefined ? (ds && ds.hint) || '' : str(s.hint, 12), cmd: s.cmd === undefined ? (ds && ds.cmd) || '' : str(s.cmd, 40), direct: bool(s.direct, !!(ds && ds.direct)) });  });
 
   const kws = [];
   const kwIds = new Set();
