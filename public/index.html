@@ -6813,7 +6813,7 @@ function menuCardHtml(){
   const n=menuNewCount();
   const A=splitEsc(menuViewName('all',menuCfgRead().names));
   return '  <div class="chart-card" id="menu-card" style="border-color:var(--amb)">\n'
-    +'    <div class="ct" style="text-transform:none;letter-spacing:0">'+sysIconHtml('compass','🧭',16)+' 選單與權限設定</div>
+    +'    <div class="ct" style="text-transform:none;letter-spacing:0">'+sysIconHtml('compass','🧭',16)+' 選單與權限設定</div>\n'
     +'    <div style="font-size:12px;color:var(--t5);line-height:1.7;margin-bottom:12px">決定首頁「選單目錄」要顯示哪些項目、各項目放在哪一區、以及排列的順序；也可以幫項目更名、新增自己的連結、刪除不要的項目。「'+A+'」是全部頁面的主視角，永遠都在；「設定」固定顯示。按「儲存設定」立即生效，不用重新發布或修改程式。'
     +(n?'<br><b id="menu-card-new" style="color:#b45309">🆕 有 '+n+' 個新頁面可以設定</b>':'')+'</div>\n'
        +'    <button id="menu-cfg-btn" onclick="openMenuCfg()" style="width:100%;padding:13px;border:1px solid var(--amb);border-radius:12px;background:var(--crm);color:var(--br);font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;touch-action:manipulation">'+sysIconHtml('compass','🧭',16)+' 選單設定（顯示・更名・改圖示・新增・刪除・順序）</button>\n'+'  </div>';
@@ -12712,7 +12712,7 @@ ${menuCardHtml()}
   <div class="chart-card">
    <div class="ct">${sysIconHtml('lock','🔐',16)} 資料可見範圍</div>
     <div style="font-size:12px;color:var(--t5);line-height:1.7;margin-bottom:12px">目前 <strong>${currentUser||'未登入'}</strong> 視角：${superModeUnlocked?'<span style="color:#15803d;font-weight:900">'+sysIconHtml('lockopen','🔓',14)+' 超級模式已解鎖（可看所有人的資料）</span>':'僅可見自己的紀錄'}</div>
-    ${!superModeUnlocked?'<button onclick="openSuperModeModal()" style="width:100%;padding:12px;border:1px solid var(--bdr);border-radius:11px;background:var(--sur);color:var(--br);font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;ouch-action:manipulation">'+sysIconHtml('key','🔑',14)+' 輸入超級密碼查看所有人資料</button>':''}
+    ${!superModeUnlocked?'<button onclick="openSuperModeModal()" style="width:100%;padding:12px;border:1px solid var(--bdr);border-radius:11px;background:var(--sur);color:var(--br);font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;touch-action:manipulation">'+sysIconHtml('key','🔑',14)+' 輸入超級密碼查看所有人資料</button>':''}
   </div>
   <div class="chart-card">
 <div class="ct">${sysIconHtml('lock','🔒',16)} 登入保護</div>    <div style="font-size:12px;color:var(--t5);line-height:1.7;margin-bottom:12px">開啟後，每次開啟 App 都需要先輸入帳號密碼才能進入；關閉則直接進入。</div>
@@ -12745,12 +12745,12 @@ ${menuCardHtml()}
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <div onclick="openDataCenterPanel('export')" class="dc-card" style="touch-action:manipulation">
-        <div class="dc-icon"style="background:#dcfce7;color:#15803d">${sysIconHtml('trayout','📥',19)}</div>
+        <div class="dc-icon" style="background:#dcfce7;color:#15803d">${sysIconHtml('trayout','📥',19)}</div>
         <div class="dc-title">匯出資料</div>
         <div class="dc-sub">匯出紀錄與統計報表</div>
       </div>
       <div onclick="openDataCenterPanel('import')" class="dc-card" style="touch-action:manipulation">
-        <div class="dc-icon"style="background:#dbeafe;color:#1d4ed8">${sysIconHtml('trayin','📤',19)}</div>
+        <div class="dc-icon" style="background:#dbeafe;color:#1d4ed8">${sysIconHtml('trayin','📤',19)}</div>
         <div class="dc-title">匯入資料</div>
         <div class="dc-sub">從 JSON／CSV 還原紀錄</div>
       </div>
@@ -12760,12 +12760,12 @@ ${menuCardHtml()}
         <div class="dc-sub">移至回收桶</div>
       </div>
       <div onclick="openDataCenterPanel('restore')" class="dc-card" style="touch-action:manipulation">
-        <div class="dc-icon"style="background:#d1fae5;color:#0d9488">${sysIconHtml('restore','♻️',19)}</div>
+        <div class="dc-icon" style="background:#d1fae5;color:#0d9488">${sysIconHtml('restore','♻️',19)}</div>
         <div class="dc-title">恢復資料</div>
         <div class="dc-sub">從回收桶還原</div>
       </div>
       <div onclick="openDataCenterPanel('maintain')" class="dc-card" style="grid-column:1/3;touch-action:manipulation">
-        <div class="dc-icon"style="background:#e5e7eb;color:#4b5563">${sysIconHtml('wrench','🔧',19)}</div>
+        <div class="dc-icon" style="background:#e5e7eb;color:#4b5563">${sysIconHtml('wrench','🔧',19)}</div>
         <div class="dc-title">資料維護</div>
         <div class="dc-sub">檢視狀態與統計</div>
       </div>
@@ -12853,7 +12853,7 @@ ${menuCardHtml()}
       </div>
     </div>
     <div style="font-size:12px;color:var(--t5);line-height:1.7;margin-bottom:12px">管理 LINE 的功能選單、關鍵字辨識規則，以及集點卡、待去清單等功能在「1對1」與「群組」的使用權限。設定存放在伺服器，LINE 機器人每則訊息都會依照這裡的設定執行。</div>
-    <button onclick="openLineCfg()" style="width:100%;padding:13px;border:1px solid var(--amb);border-radius:12px;background:var(--crm);color:var(--br);font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;touch-action:manipulation">${sysIconHtml('dish','📡',16)} 開啟管理</button>
+    <button onclick="openLineCfg()" style="width:100%;padding:13px;border:1px solid var(--amb);border-radius:12px;background:var(--crm);color:var(--br);font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;touch-action:manipulation">${sysIconHtml('dish','📡',16)} 開啟管理</button></div>\;`
   renderSettingsBudget();
   renderAccountList();
 }
