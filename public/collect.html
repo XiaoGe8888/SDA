@@ -517,8 +517,9 @@ var PLATFORMS = {
 };
 var PLATFORM_GROUP_LABELS = {social:'社群平台', video:'影音平台'};
 
-var APP_VERSION = '1.5.2';
+var APP_VERSION = '1.5.3';
 var CHANGELOG = [
+  {version:'1.5.3', date:'2026-12-10', summary:'修正卡片／清單列上「移動」「編輯」「刪除」三顆快速按鈕，直接點擊沒有反應的問題（必須先點開項目的詳細頁，再點詳細頁裡的「編輯」才有用，直接點卡片上的鉛筆／垃圾桶／移動圖示完全沒動靜）。根本原因是卡片／清單列這三顆按鈕外面多包了一層「擋住點擊事件往外傳」的設定，導致點擊永遠傳不到真正負責處理這三顆按鈕的程式碼，所以點了跟沒點一樣；這是這幾顆按鈕本身原有的問題，不是這次或先前哪一版改動造成的。修法是拿掉那層多餘、會擋住事件的設定（原本用來避免「點按鈕的同時也順便打開詳細頁」的保護，程式裡其實已經有另一套排列順序可以單獨達成同樣效果，两層保护重複了，而且外層那個才是真正造成按鈕完全失靈的原因），卡片右上角「開啟原始連結」的按鈕則改成只在它自己身上保留這個保護，避免點了之後「連結開新分頁」又「順便打開詳細頁」兩件事一起發生。修完後已經實際測過：網格檢視、清單檢視底下，直接點這三顆按鈕都能正常開啟對應的編輯表單／刪除確認／移動選單，不會再「順便」打開詳細頁，原本「先點詳細頁、再點編輯」的舊用法也維持正常。'},
   {version:'1.5.2', date:'2026-12-10', summary:'修正一個會讓人誤以為「新增／編輯沒有真的存進去」的問題：當瀏覽器配額的儲存空間滿了（最常見的原因是收藏庫裡累積了不少張用「上傳圖片／PDF」存進去的附件——這個環境實測大約 9～10 張、每張 400KB 左右的圖片就會把容量用滿），新增、編輯、刪除、搬移、自動分類、備份還原等動作，原本會「不管有沒有真的存檔成功」都先顯示一句成功的提示，導致畫面上同時出現「已成功加入收藏庫！」跟「儲存失敗」兩則互相矛盾的訊息——使用者很容易只注意到前面那句「成功」，等到重新整理頁面、或過一陣子再打開，才發現東西其實不見了，體感上就像「按新增沒有用」。現在全部改成：一定要先確認存檔真的成功，才會顯示成功的提示；存檔失敗就只會看到「儲存失敗」的警告（不會再跟成功訊息同時出現），而且這類警告訊息也從原本 3.4 秒延長到 6 秒才消失，比較不會錯過。這只能解決「看起來新增成功、其實沒存到」這個誤導問題本身，沒辦法讓瀏覽器的儲存空間變大——如果你的收藏庫已經塞滿很多圖片／PDF 附件，還是需要刪除一些舊附件或改用純連結，才能繼續新增新的附件。另外也實際測過：就算完全沒有任何圖片／PDF 附件，純粹收藏筆數變多（測試到 3000 筆左右）也會讓每一次新增、編輯都明顯變慢（送出後要等一兩秒以上）——這是另一個獨立的效能問題，跟這次修正的「誤導提示」問題不是同一回事，需要另外評估怎麼處理（例如不要每次都整個重新渲染全部項目），這份修正版本還沒有處理這部分。'},
   {version:'1.5.1', date:'2026-12-10', summary:'修正一個容易誤會的小地方：項目剛新增、還沒被編輯過的時候，「加入時間」跟「修改時間」本來就會是同一刻（這是設計上的慣例，新增本身也算一次異動），但畫面上同時印出兩行一模一樣的時間會讓人誤以為多了一次不存在的修改。現在只有真的被編輯、移動或自動分類過之後，才會額外顯示「修改」那一行；清單檢視也改成在還沒被動過之前顯示「加入」，而不是誤標成「修改」。'},
   {version:'1.5.0', date:'2026-12-10', summary:'「未分類項目」頁新增批次自動分類：上面會顯示目前有幾筆項目還缺平台或標籤，可以按「一鍵自動分類」讓系統一次嘗試分類全部；也可以按「勾選要分類的項目」進入選擇模式，自己勾選想處理的幾筆、或用「全選」一次勾完，再按「自動分類已勾選項目」只處理選到的那些。偵測不到平台或標籤的項目會維持原樣，完成後會用一則提示告知實際改了幾筆、有幾筆沒偵測到；整批動作都只算一步，一樣可以用「還原上一步」整批復原。'},
@@ -1803,8 +1804,8 @@ function cardHtml(it){
     +     (neverEditedSinceCreated(it)?'':('<span>修改：'+fmtDT(it.updatedAt)+(it.updatedBy?(' · '+esc(it.updatedBy)):'')+'</span>'))
     +   '</div>'
     + '</div>'
-    + '<div class="acts" onclick="event.stopPropagation()">'
-    +   (it.url?('<a class="ab" href="'+esc(it.url)+'" target="_blank" rel="noopener" title="開啟連結">'+icon('external-link')+'</a>'):'')
+    + '<div class="acts">'
+    +   (it.url?('<a class="ab" href="'+esc(it.url)+'" target="_blank" rel="noopener" title="開啟連結" onclick="event.stopPropagation()">'+icon('external-link')+'</a>'):'')
     +   '<button type="button" class="ab" data-act="quick-move" data-id="'+it.id+'" title="移動">'+icon('move')+'</button>'
     +   '<button type="button" class="ab" data-act="item-edit" data-id="'+it.id+'" title="編輯">'+icon('pencil')+'</button>'
     +   '<button type="button" class="ab" data-act="item-del" data-id="'+it.id+'" title="刪除">'+icon('trash-2')+'</button>'
@@ -1826,7 +1827,7 @@ function listRowHtml(it){
     +   '</div>'
     +   '<div class="tagrow">'+(it.tags||[]).slice(0,5).map(function(t){ var st=tagStyle(t); return '<span class="pill" style="'+pillStyle(st.hex)+';padding:2px 8px;font-size:10.5px" data-act="card-tag" data-tag="'+esc(t)+'">#'+esc(t)+'</span>'; }).join('')+'</div>'
     + '</div>'
-    + '<div class="lacts" onclick="event.stopPropagation()">'
+    + '<div class="lacts">'
     +   '<button type="button" class="ab" data-act="quick-move" data-id="'+it.id+'" title="移動">'+icon('move')+'</button>'
     +   '<button type="button" class="ab" data-act="item-edit" data-id="'+it.id+'" title="編輯">'+icon('pencil')+'</button>'
     +   '<button type="button" class="ab" data-act="item-del" data-id="'+it.id+'" title="刪除">'+icon('trash-2')+'</button>'
