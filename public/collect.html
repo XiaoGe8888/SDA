@@ -10,6 +10,8 @@
    資料只存在這台裝置的瀏覽器裡（localStorage），不會同步到雲端、不會送到伺服器。 */
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
+.icon{width:1em;height:1em;display:inline-block;vertical-align:-0.15em;flex:0 0 auto}
+.icon-ph{width:1em;height:1em;display:inline-block;flex:0 0 auto}
 :root{
   --bg:#fcfaf7;--sur:#fff;--bdr:#e5e7eb;--bd:#5c4b37;--br:#8b7355;--amb:#d4a373;--crm:#f5ede4;
   --t:#5c4b37;--t5:#6b7280;--warn:#b91c1c;--warn-bg:#fef2f2;--warn-bdr:#fecaca;
@@ -85,8 +87,6 @@ a{color:var(--br)}
 .addbtn{flex:0 0 auto;display:flex;align-items:center;gap:6px;background:var(--br);color:#fff;border:none;border-radius:13px;padding:0 14px;height:42px;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap}
 .tb-row2{display:flex;align-items:center;gap:8px;margin-top:8px;overflow-x:auto;padding-bottom:2px}
 .tb-row2::-webkit-scrollbar{display:none}
-.platpill{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid var(--bdr);background:var(--sur);color:var(--t);white-space:nowrap}
-.platpill.active{background:var(--bd);color:#fff;border-color:var(--bd)}
 .tb-gap{margin-left:auto;flex:0 0 auto;display:flex;align-items:center;gap:6px}
 .iconbtn{border:1px solid var(--bdr);background:var(--sur);color:var(--t);width:36px;height:36px;border-radius:10px;font-size:14px;cursor:pointer;flex:0 0 36px;display:flex;align-items:center;justify-content:center}
 .iconbtn.active{background:var(--crm)}
@@ -115,6 +115,15 @@ select.plain{border:1px solid var(--bdr);background:var(--sur);border-radius:10p
 .card .body{padding:11px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
 .card .folderline{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--t5);min-width:0}
 .card .folderline .fb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.autocls{margin:4px 0 2px;display:flex;align-items:center;gap:6px}
+.autocls .pill{font-size:10.5px;padding:2px 8px}
+.bulkchk{display:inline-flex;align-items:center;cursor:pointer;flex:0 0 auto}
+.bulkchk input{width:15px;height:15px;cursor:pointer;accent-color:#f59e0b}
+.bulkbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;background:var(--note-bg);border:1px solid var(--note-bdr);border-radius:13px;margin-bottom:12px;font-size:12.5px;color:var(--note)}
+.bulkbar .btn{min-height:34px}
+.bulkall{display:flex;align-items:center;gap:6px;font-weight:700;cursor:pointer;white-space:nowrap}
+.bulkall input{width:15px;height:15px;cursor:pointer;accent-color:#f59e0b}
+.bulkcount{font-weight:700;white-space:nowrap}
 .card .title{font-size:14px;font-weight:800;color:var(--bd);line-clamp:2;-webkit-line-clamp:2;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 .card .notes{font-size:12px;color:var(--t5);line-clamp:2;-webkit-line-clamp:2;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 .card .tagrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;padding-top:4px}
@@ -132,6 +141,7 @@ select.plain{border:1px solid var(--bdr);background:var(--sur);border-radius:10p
 .lmain{flex:1;min-width:0}
 .lmain .t1{font-size:14px;font-weight:800;color:var(--bd);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lmain .t2{font-size:11.5px;color:var(--t5);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+.lmain .lmeta{font-size:10px;color:#a89a87;display:flex;flex-direction:column;gap:1px;margin-top:3px}
 .lmain .tagrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .lacts{display:flex;gap:4px;flex:0 0 auto}
 
@@ -216,22 +226,182 @@ label.lb{display:block;font-size:12.5px;font-weight:700;color:var(--t5);margin-b
 </style>
 </head>
 <body>
+<svg id="iconSprite" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<symbol id="ic-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" />
+  <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+  <path d="M2 12h20" /></symbol>
+<symbol id="ic-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+  <circle cx="9" cy="9" r="2" />
+  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+<symbol id="ic-file-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" /></symbol>
+<symbol id="ic-message-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></symbol>
+<symbol id="ic-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" />
+  <circle cx="12" cy="13" r="3" /></symbol>
+<symbol id="ic-at-sign" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" />
+  <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" /></symbol>
+<symbol id="ic-thumbs-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88" />
+  <path d="M7 10v12" /></symbol>
+<symbol id="ic-paw-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2" />
+  <circle cx="18" cy="8" r="2" />
+  <circle cx="20" cy="16" r="2" />
+  <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z" /></symbol>
+<symbol id="ic-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></symbol>
+<symbol id="ic-book-marked" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.751a.25.25 0 0 0 .407.195l2.28-1.834a.5.5 0 0 1 .627 0l2.28 1.834A.25.25 0 0 0 16 9.751V2" />
+  <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" /></symbol>
+<symbol id="ic-megaphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" />
+  <path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14" />
+  <path d="M8 6v8" /></symbol>
+<symbol id="ic-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></symbol>
+<symbol id="ic-clapperboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.296 3.464 3.02 3.956" />
+  <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" />
+  <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+  <path d="m6.18 5.276 3.1 3.899" /></symbol>
+<symbol id="ic-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
+  <rect x="2" y="6" width="14" height="12" rx="2" /></symbol>
+<symbol id="ic-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2-5 5-5-5" />
+  <rect width="20" height="15" x="2" y="7" rx="2" /></symbol>
+<symbol id="ic-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19" />
+  <circle cx="18" cy="16" r="3" />
+  <circle cx="6" cy="19" r="3" /></symbol>
+<symbol id="ic-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></symbol>
+<symbol id="ic-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol>
+<symbol id="ic-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></symbol>
+<symbol id="ic-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /></symbol>
+<symbol id="ic-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></symbol>
+<symbol id="ic-lightbulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+  <path d="M9 18h6" />
+  <path d="M10 22h4" /></symbol>
+<symbol id="ic-palette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" />
+  <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+  <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+  <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+  <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></symbol>
+<symbol id="ic-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" /></symbol>
+<symbol id="ic-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" />
+  <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol>
+<symbol id="ic-briefcase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+  <rect width="20" height="14" x="2" y="6" rx="2" /></symbol>
+<symbol id="ic-laptop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z" />
+  <path d="M20.054 15.987H3.946" /></symbol>
+<symbol id="ic-shopping-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a4 4 0 0 1-8 0" />
+  <path d="M3.103 6.034h17.794" />
+  <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol>
+<symbol id="ic-coffee" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v2" />
+  <path d="M14 2v2" />
+  <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
+  <path d="M6 2v2" /></symbol>
+<symbol id="ic-gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14" />
+  <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+  <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" />
+  <rect x="3" y="7" width="18" height="4" rx="1" /></symbol>
+<symbol id="ic-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" />
+  <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" />
+  <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" />
+  <path d="M4 22h16" />
+  <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" />
+  <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol>
+<symbol id="ic-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" />
+  <path d="M5 21h14" /></symbol>
+<symbol id="ic-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+  <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" />
+  <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" />
+  <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol>
+<symbol id="ic-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></symbol>
+<symbol id="ic-leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20" />
+  <path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13" /></symbol>
+<symbol id="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" />
+  <path d="M12 2v2" />
+  <path d="M12 20v2" />
+  <path d="m4.93 4.93 1.41 1.41" />
+  <path d="m17.66 17.66 1.41 1.41" />
+  <path d="M2 12h2" />
+  <path d="M20 12h2" />
+  <path d="m6.34 17.66-1.41 1.41" />
+  <path d="m19.07 4.93-1.41 1.41" /></symbol>
+<symbol id="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol>
+<symbol id="ic-smile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 10V9" />
+  <path d="M16.472 15a6 6 0 0 1-8.943 0" />
+  <path d="M9 10V9" />
+  <circle cx="12" cy="12" r="10" /></symbol>
+<symbol id="ic-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+  <path d="m15 5 4 4" /></symbol>
+<symbol id="ic-trash-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6" />
+  <path d="M14 11v6" />
+  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+  <path d="M3 6h18" />
+  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+<symbol id="ic-move" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20" />
+  <path d="m15 19-3 3-3-3" />
+  <path d="m19 9 3 3-3 3" />
+  <path d="M2 12h20" />
+  <path d="m5 9-3 3 3 3" />
+  <path d="m9 5 3-3 3 3" /></symbol>
+<symbol id="ic-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12" />
+  <path d="m17 8-5-5-5 5" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></symbol>
+<symbol id="ic-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" /></symbol>
+<symbol id="ic-external-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6" />
+  <path d="M10 14 21 3" />
+  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></symbol>
+<symbol id="ic-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" />
+  <path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" />
+  <path d="m9 15 6-6" /></symbol>
+<symbol id="ic-corner-up-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+  <path d="M9 14 4 9l5-5" /></symbol>
+<symbol id="ic-triangle-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+  <path d="M12 9v4" />
+  <path d="M12 17h.01" /></symbol>
+<symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></symbol>
+<symbol id="ic-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" />
+  <path d="m6 6 12 12" /></symbol>
+<symbol id="ic-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+  <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></symbol>
+<symbol id="ic-hash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="9" y2="9" />
+  <line x1="4" x2="20" y1="15" y2="15" />
+  <line x1="10" x2="8" y1="3" y2="21" />
+  <line x1="16" x2="14" y1="3" y2="21" /></symbol>
+<symbol id="ic-folder-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" /></symbol>
+<symbol id="ic-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+  <circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="ic-scroll-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12h-5" />
+  <path d="M15 8h-5" />
+  <path d="M19 17V5a2 2 0 0 0-2-2H4" />
+  <path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" /></symbol>
+<symbol id="ic-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
+  <path d="M20 2v4" />
+  <path d="M22 4h-4" />
+  <circle cx="4" cy="20" r="2" /></symbol>
+<symbol id="ic-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+  <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></symbol>
+<symbol id="ic-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+  <path d="M12 7v5l4 2" /></symbol>
+<symbol id="ic-square-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="m16 9-5.5 5.5L8 12" /></symbol>
+</svg>
 <div id="app">
   <div id="sidebarMask"></div>
   <aside id="sidebar">
     <div class="brand">
       <div class="brand-row">
-        <div class="brand-ico">🗂️</div>
+        <div class="brand-ico"><svg class="icon" style="width:20px;height:20px"><use href="#ic-folder-open"></use></svg></div>
         <div>
           <h1>收集整理</h1>
           <p>跨平台書籤與靈感收藏</p>
         </div>
-        <button id="sideClose">✕</button>
+        <button id="sideClose"><svg class="icon"><use href="#ic-x"></use></svg></button>
       </div>
     </div>
     <div class="side-body" id="sideBody"></div>
     <div class="side-foot">
-      <button class="btn block" id="btnSettings" type="button">⚙️ 設定與資料備份</button>
+      <button class="btn block" id="btnSettings" type="button"><svg class="icon"><use href="#ic-settings"></use></svg> 設定與資料備份</button>
     </div>
   </aside>
 
@@ -244,7 +414,7 @@ label.lb{display:block;font-size:12.5px;font-weight:700;color:var(--t5);margin-b
             <button type="button" class="searchmode" id="searchModeBtn"></button>
             <div class="sdiv"></div>
             <input type="text" id="searchInput" autocomplete="off" placeholder="搜尋...">
-            <button type="button" class="sclear" id="searchClear" hidden>✕</button>
+            <button type="button" class="sclear" id="searchClear" hidden><svg class="icon"><use href="#ic-x"></use></svg></button>
           </div>
           <div id="searchDropRoot"></div>
         </div>
@@ -269,10 +439,34 @@ label.lb{display:block;font-size:12.5px;font-weight:700;color:var(--t5);margin-b
 // =====================================================================
 var LS = {
   F:'collect_folders_v1', I:'collect_items_v1', P:'collect_platforms_v1',
-  TC:'collect_tagcolors_v1', ST:'collect_settings_v1'
+  TC:'collect_tagcolors_v1', ST:'collect_settings_v1', SR:'collect_serials_v1'
 };
 
-var FOLDER_ICONS = ['📁','⭐','❤️','🔖','💡','🎨','📷','🎬','🎵','📄','📚','🌐','🧭','💼','💻','🛍️','☕','🎁','🏆','👑','🚀','🔥','⚡','🍃','☀️','🌙','😊','📌'];
+var FOLDER_ICONS = ['folder','star','heart','bookmark','lightbulb','palette','camera','clapperboard','music','file-text','book','globe','compass','briefcase','laptop','shopping-bag','coffee','gift','trophy','crown','rocket','flame','zap','leaf','sun','moon','smile','pin'];
+// 舊版資料夾圖示直接存 emoji 字元，這份對照表讓舊資料自動換成對應的新向量圖示 id（見 backfillFolderIcons）。
+// 按原本 FOLDER_ICONS 清單裡 emoji 出現的順序一一對應，找不到的就退回預設的「folder」。
+var LEGACY_FOLDER_EMOJI_TO_ICON = {
+  '📁':'folder','⭐':'star','❤️':'heart','🔖':'bookmark','💡':'lightbulb','🎨':'palette',
+  '📷':'camera','🎬':'clapperboard','🎵':'music','📄':'file-text','📚':'book','🌐':'globe',
+  '🧭':'compass','💼':'briefcase','💻':'laptop','🛍️':'shopping-bag','☕':'coffee','🎁':'gift',
+  '🏆':'trophy','👑':'crown','🚀':'rocket','🔥':'flame','⚡':'zap','🍃':'leaf','☀️':'sun',
+  '🌙':'moon','😊':'smile','📌':'pin'
+};
+// 判斷一個 folder.icon 的值是不是「新版」的向量圖示 id（FOLDER_ICONS 裡面找得到）。
+function isNewIconId(v){ return FOLDER_ICONS.indexOf(v)>=0; }
+// 把資料夾還存著舊版 emoji 字元的 icon 欄位，一次性換成新版向量圖示 id；找不到對照的就用預設「folder」。
+// 只在第一次載入新版頁面時需要跑一次，之後存檔的 icon 欄位本來就已經是新版 id 了。
+function backfillFolderIcons(){
+  var changed=false;
+  S.folders.forEach(function(f){
+    if(!f.icon||!isNewIconId(f.icon)){
+      f.icon=LEGACY_FOLDER_EMOJI_TO_ICON[f.icon]||'folder';
+      changed=true;
+    }
+  });
+  if(changed) saveFolders();
+  return changed;
+}
 
 var COLORS = [
   {id:'rose',label:'玫瑰粉',hex:'#e75480'},{id:'coral',label:'珊瑚橘',hex:'#f1826d'},
@@ -291,17 +485,49 @@ var COLORS = [
   {id:'charcoal',label:'炭灰黑',hex:'#4a4a4a'},{id:'graphite',label:'深灰',hex:'#6b6b6b'}
 ];
 
+// group: 'general'（不分類，下拉選單最上面）／'social'（社群平台）／'video'（影音平台）
+// 注意：emoji 欄位只留給「平台」下拉選單的 <option> 文字用（瀏覽器的 <select> 沒辦法在選項裡畫向量圖，
+// 這是 HTML 本身的限制），畫面上看得到的圖示一律改用 icon 欄位對應的向量圖示。
 var PLATFORMS = {
-  web:{name:'一般網頁',emoji:'🌐',hex:'#4f6fd4'},
-  tiktok:{name:'TikTok',emoji:'🎬',hex:'#2b2b2b'},
-  instagram:{name:'IG',emoji:'📸',hex:'#c23b78'},
-  pinterest:{name:'Pinterest',emoji:'📌',hex:'#c8232c'},
-  threads:{name:'Threads',emoji:'🧵',hex:'#2b2b2b'},
-  xiaohongshu:{name:'小紅書',emoji:'📕',hex:'#e02050'},
-  youtube:{name:'YouTube',emoji:'▶️',hex:'#d62828'},
-  image:{name:'圖片',emoji:'🖼️',hex:'#2a9d8f'},
-  pdf:{name:'PDF',emoji:'📄',hex:'#c77b1f'}
+  web:{name:'一般網頁',emoji:'🌐',icon:'globe',hex:'#4f6fd4',group:'general'},
+  image:{name:'圖片',emoji:'🖼️',icon:'image',hex:'#2a9d8f',group:'general'},
+  pdf:{name:'PDF',emoji:'📄',icon:'file-text',hex:'#c77b1f',group:'general'},
+
+  line:{name:'LINE',emoji:'💬',icon:'message-circle',hex:'#06c755',group:'social'},
+  instagram:{name:'Instagram',emoji:'📸',icon:'camera',hex:'#c23b78',group:'social'},
+  threads:{name:'Threads',emoji:'🧵',icon:'at-sign',hex:'#2b2b2b',group:'social'},
+  facebook:{name:'Facebook',emoji:'📘',icon:'thumbs-up',hex:'#1877f2',group:'social'},
+  dcard:{name:'Dcard',emoji:'🦌',icon:'paw-print',hex:'#f3724e',group:'social'},
+  pinterest:{name:'Pinterest',emoji:'📌',icon:'pin',hex:'#c8232c',group:'social'},
+  xiaohongshu:{name:'小紅書',emoji:'📕',icon:'book-marked',hex:'#e02050',group:'social'},
+  weibo:{name:'Weibo',emoji:'🔴',icon:'megaphone',hex:'#e6162d',group:'social'},
+  dianping:{name:'大眾點評',emoji:'🟠',icon:'star',hex:'#ff6633',group:'social'},
+
+  wetv:{name:'騰訊視頻（WeTV）',emoji:'🎬',icon:'clapperboard',hex:'#02a7f0',group:'video'},
+  iqiyi:{name:'愛奇藝（iQIYI）',emoji:'🥝',icon:'video',hex:'#00be06',group:'video'},
+  youku:{name:'優酷（Youku）',emoji:'📺',icon:'tv',hex:'#00a1e9',group:'video'},
+  mangotv:{name:'芒果TV',emoji:'🥭',icon:'video',hex:'#ff7700',group:'video'},
+  douyin:{name:'抖音',emoji:'🎵',icon:'music',hex:'#fe2c55',group:'video'},
+  kuaishou:{name:'快手',emoji:'⚡',icon:'zap',hex:'#ff4906',group:'video'},
+  hongguo:{name:'紅果短劇',emoji:'🍅',icon:'video',hex:'#e23d31',group:'video'},
+  bilibili:{name:'嗶哩嗶哩（B站）',emoji:'📺',icon:'tv',hex:'#fb7299',group:'video'},
+  xigua:{name:'西瓜視頻',emoji:'🍉',icon:'video',hex:'#2ecc71',group:'video'},
+  tiktok:{name:'TikTok',emoji:'🎬',icon:'clapperboard',hex:'#2b2b2b',group:'video'},
+  youtube:{name:'YouTube',emoji:'▶️',icon:'play',hex:'#d62828',group:'video'}
 };
+var PLATFORM_GROUP_LABELS = {social:'社群平台', video:'影音平台'};
+
+var APP_VERSION = '1.5.2';
+var CHANGELOG = [
+  {version:'1.5.2', date:'2026-12-10', summary:'修正一個會讓人誤以為「新增／編輯沒有真的存進去」的問題：當瀏覽器配額的儲存空間滿了（最常見的原因是收藏庫裡累積了不少張用「上傳圖片／PDF」存進去的附件——這個環境實測大約 9～10 張、每張 400KB 左右的圖片就會把容量用滿），新增、編輯、刪除、搬移、自動分類、備份還原等動作，原本會「不管有沒有真的存檔成功」都先顯示一句成功的提示，導致畫面上同時出現「已成功加入收藏庫！」跟「儲存失敗」兩則互相矛盾的訊息——使用者很容易只注意到前面那句「成功」，等到重新整理頁面、或過一陣子再打開，才發現東西其實不見了，體感上就像「按新增沒有用」。現在全部改成：一定要先確認存檔真的成功，才會顯示成功的提示；存檔失敗就只會看到「儲存失敗」的警告（不會再跟成功訊息同時出現），而且這類警告訊息也從原本 3.4 秒延長到 6 秒才消失，比較不會錯過。這只能解決「看起來新增成功、其實沒存到」這個誤導問題本身，沒辦法讓瀏覽器的儲存空間變大——如果你的收藏庫已經塞滿很多圖片／PDF 附件，還是需要刪除一些舊附件或改用純連結，才能繼續新增新的附件。另外也實際測過：就算完全沒有任何圖片／PDF 附件，純粹收藏筆數變多（測試到 3000 筆左右）也會讓每一次新增、編輯都明顯變慢（送出後要等一兩秒以上）——這是另一個獨立的效能問題，跟這次修正的「誤導提示」問題不是同一回事，需要另外評估怎麼處理（例如不要每次都整個重新渲染全部項目），這份修正版本還沒有處理這部分。'},
+  {version:'1.5.1', date:'2026-12-10', summary:'修正一個容易誤會的小地方：項目剛新增、還沒被編輯過的時候，「加入時間」跟「修改時間」本來就會是同一刻（這是設計上的慣例，新增本身也算一次異動），但畫面上同時印出兩行一模一樣的時間會讓人誤以為多了一次不存在的修改。現在只有真的被編輯、移動或自動分類過之後，才會額外顯示「修改」那一行；清單檢視也改成在還沒被動過之前顯示「加入」，而不是誤標成「修改」。'},
+  {version:'1.5.0', date:'2026-12-10', summary:'「未分類項目」頁新增批次自動分類：上面會顯示目前有幾筆項目還缺平台或標籤，可以按「一鍵自動分類」讓系統一次嘗試分類全部；也可以按「勾選要分類的項目」進入選擇模式，自己勾選想處理的幾筆、或用「全選」一次勾完，再按「自動分類已勾選項目」只處理選到的那些。偵測不到平台或標籤的項目會維持原樣，完成後會用一則提示告知實際改了幾筆、有幾筆沒偵測到；整批動作都只算一步，一樣可以用「還原上一步」整批復原。'},
+  {version:'1.4.0', date:'2026-12-09', summary:'畫面上的 emoji 全面換成向量圖示（線條風格，顏色沿用原本每個平台／資料夾／標籤各自的配色，盡量維持原本繽紛的感覺）。少數幾個平台原本用食物諧音 emoji（愛奇藝的奇異果、芒果TV、紅果短劇、西瓜視頻），已經沒有對應圖示可以表達那個諧音哏，統一改用一般的「播放／影片」圖示，單純用顏色跟名稱分辨；Dcard 的鹿換成一般動物爪印圖示；Facebook 換成「讚」的手勢圖示。資料夾圖示、自訂平台名稱下拉選單裡的文字圖示維持不變——這是瀏覽器原生下拉選單本身沒辦法顯示自訂圖形的限制，不是能繞過的地方。舊資料夾已經選好的 emoji 圖示，更新後會自動對應到新的向量圖示，對應不到的會換成預設的資料夾圖示。'},
+  {version:'1.3.0', date:'2026-12-09', summary:'新增「一鍵自動分類」：收藏項目只要標籤或來源平台有一個還空著，卡片、清單列、詳情頁就會出現「未分類」提示，點一下不用開編輯視窗，直接依網址格式重新偵測平台、套用智慧推薦的全部標籤（跟編輯視窗裡的智慧推薦同一套規則，關鍵字／平台比對，不是真正AI語意分析）。分類完成會記錄到修改時間與修改者，也支援「還原上一步」復原。'},
+  {version:'1.2.0', date:'2026-12-05', summary:'新增標籤智慧推薦：輸入標題／網址／筆記時會依平台與關鍵字比對，即時建議分類標籤與配色，可一鍵套用（屬關鍵字規則比對，非真正 AI 語意分析）。平台清單圖示依最新規格微調（Weibo、大眾點評、騰訊視頻、愛奇藝、優酷、紅果短劇）。新增雙重流水號系統：每筆收藏新增當下會依平台一次性分配「個別流水號」（如 INS-0001）與全庫「總流水號」（如 NO.0001），之後編輯或修改平台都不會重新編號，刪除項目留下的號碼空缺是正常的。新增「使用者名稱」設定，新增／修改收藏會自動記錄建立者與最後修改者（僅為本機記住的顯示名稱，不是真正的登入或多人帳號系統）。卡片、清單列、詳情頁的新增／修改時間改為精確到秒；搜尋框現在也能直接查詢建立者姓名或流水號。'},
+  {version:'1.1.0', date:'2026-12-05', summary:'新增備份／還原可匯出匯入 Excel(CSV) 表格，匯出格式改用下拉選單切換；新增「版本歷程」頁面；「新增收藏」的來源平台改為預設不選取、也不強制一定要選；平台清單重新整理成「社群平台」「影音平台」分類下拉選單，Instagram 改名並新增 LINE、Facebook、Dcard、Pinterest、小紅書、Weibo、大眾點評、騰訊視頻、愛奇藝、優酷、芒果TV、抖音、快手、紅果短劇、嗶哩嗶哩、西瓜視頻等平台；簡化資料夾新增與搬移流程（新增／編輯資料夾時可直接選擇上層資料夾）。'},
+  {version:'1.0.0', date:'2026-11-20', summary:'初版上線：跨平台書籤與靈感收藏，含資料夾分類、標籤、搜尋篩選、拖曳整理、還原(undo)、JSON 備份與還原。'}
+];
 
 var SEARCH_MODES = [
   {id:'all',label:'全部欄位',ph:'搜尋名稱、標籤或筆記...'},
@@ -317,6 +543,14 @@ var SORT_MODES = [
 // =====================================================================
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+// =====================================================================
+// 向量圖示系統：emoji 全面換成 <svg><use> 參照頁首 #iconSprite 裡的 <symbol>。
+// 圖示本身不帶顏色（stroke="currentColor"），實際顏色一律交給外層既有的 CSS／行內 style 決定，
+// 這樣原本每個平台／資料夾／標籤各自的顏色系統可以直接沿用，不用另外寫一套配色規則。
+// 注意：原生 <select><option> 裡面瀏覽器無法畫出自訂圖形（這是 HTML 本身的限制，不是我們能繞過的），
+// 所以「平台」「上層資料夾」這幾個下拉選單的選項文字，還是保留原本的 emoji 文字字元。
+// =====================================================================
+function icon(name,cls){ return '<svg class="icon'+(cls?(' '+cls):'')+'" aria-hidden="true"><use href="#ic-'+name+'"></use></svg>'; }
 function uid(p){ return p+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8); }
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
@@ -324,8 +558,13 @@ function pad(n){ return (n<10?'0':'')+n; }
 function fmtDT(iso){
   if(!iso) return '未知時間';
   var d=new Date(iso); if(isNaN(d.getTime())) return iso;
-  return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+  return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
 }
+// 新增項目當下，createdAt／updatedAt（跟 createdBy／updatedBy）一定是同一筆記錄、同一個時間——
+// 這是刻意的設計（新增本身也算一次「異動」，跟大部分系統的慣例一樣），不是沒設定好。
+// 但畫面上同時印出「加入」跟「修改」兩行一模一樣的時間／人名會讓人誤會成分開發生過兩次，
+// 所以用這個判斷式：真的被（編輯／移動／自動分類等）動過之後，才把對應時間標成「修改」。
+function neverEditedSinceCreated(it){ return !it.updatedAt||!it.createdAt||it.updatedAt===it.createdAt; }
 function hexToRgb(hex){
   hex=String(hex||'#999999').replace('#','');
   if(hex.length===3) hex=hex.split('').map(function(c){return c+c;}).join('');
@@ -344,11 +583,13 @@ function debounceIdle(fn){ var t=null; return function(){ var a=arguments; clear
 // =====================================================================
 var S = {
   folders:[], items:[], customPlatforms:[], tagColors:{},
-  settings:{viewMode:'grid',sortBy:'updatedDesc'},
+  serials:{global:0,byPlatform:{}},
+  settings:{viewMode:'grid',sortBy:'updatedDesc',userName:''},
   selectedNav:'all', selectedPlatform:'all', selectedTags:[],
   searchQuery:'', searchMode:'all', searchOpen:false, modeOpen:false, activeSug:-1,
   recentSearches:[], expandedFolders:{}, sidebarOpen:false,
   historyStack:[], undoOpen:false,
+  bulkSelectMode:false, bulkSelectedIds:[], // 「未分類項目」頁的批次自動分類：選擇模式開關／已勾選的項目 id
   modal:null,   // {type, ...}
   confirm:null, // {title,message,confirmText,danger,onConfirm}
   toast:null
@@ -364,14 +605,24 @@ function loadAll(){
     if(st&&typeof st==='object'){
       S.settings.viewMode=st.viewMode==='list'?'list':'grid';
       S.settings.sortBy=['updatedDesc','createdDesc','titleAsc'].indexOf(st.sortBy)>=0?st.sortBy:'updatedDesc';
+      S.settings.userName=typeof st.userName==='string'?st.userName:'';
     }
   }catch(e){}
+  S.serials=loadSerials();
+  backfillMissingSerials();
+  backfillFolderIcons();
 }
-function saveFolders(){ if(!lsSet(LS.F,JSON.stringify(S.folders))) toast('⚠️ 資料夾儲存失敗，瀏覽器空間可能不足','bad'); }
-function saveItems(){ if(!lsSet(LS.I,JSON.stringify(S.items))) toast('⚠️ 儲存失敗，瀏覽器空間可能不足（檔案太大時常見，請避免上傳過大的圖片）','bad'); }
-function savePlatforms(){ lsSet(LS.P,JSON.stringify(S.customPlatforms)); }
-function saveTagColors(){ lsSet(LS.TC,JSON.stringify(S.tagColors)); }
-function saveSettings(){ lsSet(LS.ST,JSON.stringify(S.settings)); }
+// v1.5.2：這四個 save 函式都改成會回傳「存檔有沒有真的成功」（true/false）。
+// 原本呼叫端在存檔之後都會「不管有沒有存成功」就顯示一句成功的提示，
+// 導致瀏覽器空間不足（localStorage 容量滿了，常見於貼了不少張圖片/PDF 附件之後）時，
+// 畫面會同時彈出「已成功加入收藏庫！」跟「儲存失敗」兩則互相矛盾的提示——
+// 使用者十之八九只會看到／記得那句「成功」，等重新整理頁面才發現東西其實不見了。
+// 現在呼叫端要先看這裡回傳的結果，存檔真的成功才能顯示「成功」的提示。
+function saveFolders(){ var ok=lsSet(LS.F,JSON.stringify(S.folders)); if(!ok) toast('資料夾儲存失敗，瀏覽器空間可能不足','bad'); return ok; }
+function saveItems(){ var ok=lsSet(LS.I,JSON.stringify(S.items)); if(!ok) toast('儲存失敗，瀏覽器空間可能不足（檔案太大時常見，請避免上傳過大的圖片）','bad'); return ok; }
+function savePlatforms(){ var ok=lsSet(LS.P,JSON.stringify(S.customPlatforms)); if(!ok) toast('自訂平台儲存失敗，瀏覽器空間可能不足','bad'); return ok; }
+function saveTagColors(){ var ok=lsSet(LS.TC,JSON.stringify(S.tagColors)); if(!ok) toast('標籤顏色儲存失敗，瀏覽器空間可能不足','bad'); return ok; }
+function saveSettings(){ var ok=lsSet(LS.ST,JSON.stringify(S.settings)); if(!ok) toast('設定儲存失敗，瀏覽器空間可能不足','bad'); return ok; }
 
 // =====================================================================
 // 資料夾輔助
@@ -420,20 +671,46 @@ function allTagsWithCount(){
   S.items.forEach(function(it){ (it.tags||[]).forEach(function(t){ map[t]=(map[t]||0)+1; }); });
   return Object.keys(map).map(function(k){ return {name:k,count:map[k]}; }).sort(function(a,b){ return b.count-a.count; });
 }
-function builtinPlatformIds(){ return Object.keys(PLATFORMS); }
-function allPlatforms(){
-  var list=builtinPlatformIds().map(function(id){ return Object.assign({id:id},PLATFORMS[id]); });
-  S.customPlatforms.forEach(function(p){ list.push({id:p.id,name:p.name,emoji:p.emoji||'🔗',hex:'#8b6248'}); });
-  return list;
-}
 function platformInfo(id){
   if(PLATFORMS[id]) return Object.assign({id:id},PLATFORMS[id]);
   var cp=S.customPlatforms.filter(function(p){ return p.id===id; })[0];
-  if(cp) return {id:cp.id,name:cp.name,emoji:cp.emoji||'🔗',hex:'#8b6248'};
+  if(cp) return {id:cp.id,name:cp.name,emoji:cp.emoji||'🔗',icon:'link',hex:'#8b6248'};
   return Object.assign({id:'web'},PLATFORMS.web);
 }
+// 「來源平台」下拉選單的選項：不分類的放最上面（一般網頁／圖片／PDF），社群平台／影音平台各自用 optgroup 分組，
+// 使用者自己新增的自訂平台放在最後一組。平台改成選填，所以最上面永遠有一個空白選項可以選「尚未選擇」。
+// 不分類／社群平台／影音平台／自訂平台，四組 <option>／<optgroup> 的共用產生器。
+// selectId 由呼叫端自己決定第一個選項要放什麼（新增收藏要「尚未選擇」，查詢篩選要「全部平台」）。
+function platformGroupedOptionsHtml(selectedId){
+  var html='';
+  var byGroup={general:[],social:[],video:[]};
+  Object.keys(PLATFORMS).forEach(function(id){
+    var p=PLATFORMS[id]; (byGroup[p.group]||byGroup.general).push({id:id,p:p});
+  });
+  byGroup.general.forEach(function(o){ html+='<option value="'+o.id+'"'+(selectedId===o.id?' selected':'')+'>'+o.p.emoji+' '+esc(o.p.name)+'</option>'; });
+  ['social','video'].forEach(function(g){
+    if(!byGroup[g].length) return;
+    html+='<optgroup label="'+esc(PLATFORM_GROUP_LABELS[g])+'">';
+    byGroup[g].forEach(function(o){ html+='<option value="'+o.id+'"'+(selectedId===o.id?' selected':'')+'>'+o.p.emoji+' '+esc(o.p.name)+'</option>'; });
+    html+='</optgroup>';
+  });
+  if(S.customPlatforms.length){
+    html+='<optgroup label="自訂平台">';
+    S.customPlatforms.forEach(function(p){ html+='<option value="'+p.id+'"'+(selectedId===p.id?' selected':'')+'>'+(p.emoji||'🔗')+' '+esc(p.name)+'</option>'; });
+    html+='</optgroup>';
+  }
+  return html;
+}
+// 「新增收藏」表單用：平台改選填，第一個選項是空白的「尚未選擇」
+function platformSelectOptions(selectedId){
+  return '<option value=""'+(!selectedId?' selected':'')+'>（尚未選擇，預設顯示為一般網頁）</option>'+platformGroupedOptionsHtml(selectedId);
+}
+// 頂部「查詢平台」篩選用：第一個選項是「全部平台」
+function platformFilterOptions(selectedId){
+  return '<option value="all"'+(selectedId==='all'?' selected':'')+'>全部平台</option>'+platformGroupedOptionsHtml(selectedId);
+}
 function detectPlatform(url){
-  if(!url) return 'web';
+  if(!url) return '';
   var u=url.toLowerCase();
   if(u.indexOf('tiktok.com')>=0) return 'tiktok';
   if(u.indexOf('instagram.com')>=0||u.indexOf('instagr.am')>=0) return 'instagram';
@@ -441,8 +718,91 @@ function detectPlatform(url){
   if(u.indexOf('threads.net')>=0) return 'threads';
   if(u.indexOf('xiaohongshu.com')>=0||u.indexOf('xhslink.com')>=0) return 'xiaohongshu';
   if(u.indexOf('youtube.com')>=0||u.indexOf('youtu.be')>=0) return 'youtube';
+  if(u.indexOf('facebook.com')>=0||u.indexOf('fb.watch')>=0) return 'facebook';
+  if(u.indexOf('dcard.tw')>=0) return 'dcard';
+  if(u.indexOf('line.me')>=0||u.indexOf('lin.ee')>=0) return 'line';
+  if(u.indexOf('weibo.com')>=0||u.indexOf('weibo.cn')>=0) return 'weibo';
+  if(u.indexOf('dianping.com')>=0) return 'dianping';
+  if(u.indexOf('v.qq.com')>=0) return 'wetv';
+  if(u.indexOf('iqiyi.com')>=0) return 'iqiyi';
+  if(u.indexOf('youku.com')>=0) return 'youku';
+  if(u.indexOf('mgtv.com')>=0) return 'mangotv';
+  if(u.indexOf('douyin.com')>=0) return 'douyin';
+  if(u.indexOf('kuaishou.com')>=0||u.indexOf('ksurl.cn')>=0) return 'kuaishou';
+  if(u.indexOf('bilibili.com')>=0||u.indexOf('b23.tv')>=0) return 'bilibili';
+  if(u.indexOf('ixigua.com')>=0) return 'xigua';
   if(/\.pdf(\?|#|$)/.test(u)) return 'pdf';
-  return 'web';
+  return '';
+}
+
+// =====================================================================
+// 雙重流水號系統（個別平台流水號 ＋ 全庫總流水號）
+// 設計原則：新增當下依「那一刻選擇的平台」一次性分配，之後編輯內容或改平台都不會重新編號、
+// 也不會因為刪除而讓後面的項目遞補往前——跟這個專案其他地方（飲料／美食／交通）流水號的既有規則一致：
+// 只會往上累加，號碼留空缺是正常現象。
+// =====================================================================
+var PLATFORM_PREFIX_FIXED={
+  web:'WEB',image:'IMG',pdf:'PDF',line:'LINE',instagram:'INS',threads:'THRD',facebook:'FB',
+  dcard:'DC',pinterest:'PIN',xiaohongshu:'XHS',weibo:'WB',dianping:'DP',
+  wetv:'WETV',iqiyi:'IQY',youku:'YOKU',mangotv:'MGTV',douyin:'DY',kuaishou:'KS',
+  hongguo:'HG',bilibili:'BILI',xigua:'XG',tiktok:'TT',youtube:'YT'
+};
+function platformPrefix(id){
+  if(PLATFORM_PREFIX_FIXED[id]) return PLATFORM_PREFIX_FIXED[id];
+  var cp=S.customPlatforms.filter(function(p){ return p.id===id; })[0];
+  if(cp){ var letters=(cp.name||'').replace(/[^A-Za-z]/g,'').toUpperCase().slice(0,4); return letters||'CUS'; }
+  return 'WEB';
+}
+function padSerial(n,width){ var s=String(n); while(s.length<width) s='0'+s; return s; }
+function loadSerials(){
+  try{ var s=JSON.parse(lsGet(LS.SR)||'null'); if(s&&typeof s==='object'&&s.byPlatform&&typeof s.byPlatform==='object') return {global:s.global||0,byPlatform:s.byPlatform}; }catch(e){}
+  return {global:0,byPlatform:{}};
+}
+function saveSerialsState(){ lsSet(LS.SR,JSON.stringify(S.serials)); }
+function nextSerial(platformId){
+  var key=platformId||'web';
+  S.serials.global=(S.serials.global||0)+1;
+  S.serials.byPlatform[key]=(S.serials.byPlatform[key]||0)+1;
+  saveSerialsState();
+  return {
+    platformSerial:platformPrefix(key)+'-'+padSerial(S.serials.byPlatform[key],4),
+    globalSerial:'NO.'+padSerial(S.serials.global,4)
+  };
+}
+// 新增一筆項目時呼叫：蓋上流水號與建立者／修改者（建立者＝目前設定的「使用者名稱」，不是真正的登入帳號）
+function stampNewItem(rec){
+  var sn=nextSerial(rec.platform);
+  rec.platformSerial=sn.platformSerial;
+  rec.globalSerial=sn.globalSerial;
+  rec.createdBy=(S.settings.userName||'').trim();
+  rec.updatedBy=rec.createdBy;
+  return rec;
+}
+// 回填：把「還沒有流水號」的項目（舊資料第一次升級、或剛合併／覆蓋匯入進來的項目）依建立時間先後排序，照規則補發流水號。
+// 已經有流水號的項目不會被重新分配或覆蓋。
+function backfillMissingSerials(){
+  var missing=S.items.filter(function(it){ return !it.globalSerial; });
+  if(!missing.length) return false;
+  missing.sort(function(a,b){ return new Date(a.createdAt||0)-new Date(b.createdAt||0); });
+  missing.forEach(function(it){
+    var sn=nextSerial(it.platform);
+    it.platformSerial=sn.platformSerial;
+    it.globalSerial=sn.globalSerial;
+  });
+  saveItems();
+  return true;
+}
+// 覆蓋／合併匯入資料後呼叫：確保流水號計數器至少跟上匯入資料裡已經出現過的最大號碼，
+// 避免之後新增項目配到的號碼反而比匯入進來的舊號碼小而撞號（計數器只會往上調，不會縮小）。
+function resyncSerialCounters(){
+  var maxGlobal=S.serials.global||0, maxByPlat=Object.assign({},S.serials.byPlatform);
+  S.items.forEach(function(it){
+    var gm=/^NO\.(\d+)$/.exec(it.globalSerial||''); if(gm){ var gn=parseInt(gm[1],10); if(gn>maxGlobal) maxGlobal=gn; }
+    var pm=/-(\d+)$/.exec(it.platformSerial||'');
+    if(pm){ var key=it.platform||'web'; var pn=parseInt(pm[1],10); if(pn>(maxByPlat[key]||0)) maxByPlat[key]=pn; }
+  });
+  S.serials.global=maxGlobal; S.serials.byPlatform=maxByPlat;
+  saveSerialsState();
 }
 
 // =====================================================================
@@ -462,17 +822,19 @@ function undoLast(){
   if(!S.historyStack.length){ toast('目前沒有可還原的操作','bad'); return; }
   var last=S.historyStack.pop();
   S.folders=last.folders; S.items=last.items; S.customPlatforms=last.customPlatforms; S.tagColors=last.tagColors;
-  saveFolders(); saveItems(); savePlatforms(); saveTagColors();
-  toast('已還原上一步（復原「'+last.label+'」）');
+  // 注意：這四個 save 一定要分開呼叫、各自存到自己的變數，不能寫成 saveFolders()&&saveItems()&&...
+  // 短路寫法一旦第一個失敗就會整句提早結束，後面幾個該還原的資料就會漏存。
+  var okF=saveFolders(), okI=saveItems(), okP=savePlatforms(), okT=saveTagColors();
+  if(okF&&okI&&okP&&okT) toast('已還原上一步（復原「'+last.label+'」）');
   render();
 }
 function restoreAllConfirm(){
   openConfirm('清空所有資料？','這會刪除全部資料夾與收藏項目，且無法復原（建議先備份）。確定要清空嗎？','清空所有資料',true,function(){
     S.folders=[]; S.items=[]; S.customPlatforms=[]; S.tagColors={}; S.historyStack=[];
     S.selectedNav='all'; S.selectedPlatform='all'; S.selectedTags=[]; S.searchQuery='';
-    saveFolders(); saveItems(); savePlatforms(); saveTagColors();
+    var okF=saveFolders(), okI=saveItems(), okP=savePlatforms(), okT=saveTagColors();
     closeConfirm(); closeModal();
-    toast('已清空所有資料');
+    if(okF&&okI&&okP&&okT) toast('已清空所有資料');
     render();
   });
 }
@@ -497,9 +859,11 @@ function filteredItems(){
       var mt=it.title.toLowerCase().indexOf(q)>=0||(it.url&&it.url.toLowerCase().indexOf(q)>=0);
       var mtag=(it.tags||[]).some(function(t){ return t.toLowerCase().indexOf(q)>=0; });
       var mn=it.notes&&it.notes.toLowerCase().indexOf(q)>=0;
-      if(S.searchMode==='name') return mt;
+      var msr=((it.platformSerial||'').toLowerCase().indexOf(q)>=0)||((it.globalSerial||'').toLowerCase().indexOf(q)>=0);
+      var mwho=((it.createdBy||'').toLowerCase().indexOf(q)>=0)||((it.updatedBy||'').toLowerCase().indexOf(q)>=0);
+      if(S.searchMode==='name') return mt||msr||mwho;
       if(S.searchMode==='tag') return mtag;
-      return mt||mtag||mn;
+      return mt||mtag||mn||msr||mwho;
     }
     return true;
   });
@@ -539,18 +903,36 @@ function toast(msg,kind){
   var el=document.createElement('div');
   el.className='toast';
   var showUndo=S.historyStack.length>0&&kind!=='bad'&&msg.indexOf('已還原')!==0;
-  el.innerHTML='<span>'+(kind==='bad'?'⚠️ ':'✓ ')+esc(msg)+'</span>'+(showUndo?'<button type="button" data-act="undo">↩️ 還原上一步</button>':'');
+  el.innerHTML='<span>'+(kind==='bad'?icon('triangle-alert'):icon('check'))+' '+esc(msg)+'</span>'+(showUndo?'<button type="button" data-act="undo">'+icon('corner-up-left')+' 還原上一步</button>':'');
   root.appendChild(el);
   if(showUndo){ el.querySelector('[data-act=undo]').addEventListener('click',function(){ undoLast(); el.remove(); }); }
-  setTimeout(function(){ el.remove(); },3400);
+  // 錯誤／警告類的提示（kind==='bad'，例如「儲存失敗」）放久一點（6 秒）才消失，
+  // 這種訊息比一般的成功提示重要，要讓使用者有足夠時間看到、看懂。
+  setTimeout(function(){ el.remove(); },kind==='bad'?6000:3400);
 }
 
 // =====================================================================
 // 資料夾 CRUD
 // =====================================================================
+// 產生「上層資料夾」下拉選單的選項（新增／編輯資料夾共用；也給「新增收藏」的所屬資料夾欄位共用）。
+// excludeId：編輯資料夾時，自己與自己底下的子資料夾都不能選為自己的上層，否則會變成循環巢狀。
+function buildFolderSelectOptions(selectedId,excludeId){
+  var excluded={};
+  if(excludeId){ excluded[excludeId]=1; descendantIds(excludeId).forEach(function(d){ excluded[d]=1; }); }
+  var html='<option value=""'+(!selectedId?' selected':'')+'>🗂️ 最上層（設為主資料夾）</option>';
+  rootFolders().forEach(function(rf){
+    if(excluded[rf.id]) return;
+    html+='<option value="'+rf.id+'"'+(selectedId===rf.id?' selected':'')+'>📁 '+esc(rf.name)+'</option>';
+    subFolders(rf.id).forEach(function(sf){
+      if(excluded[sf.id]) return;
+      html+='<option value="'+sf.id+'"'+(selectedId===sf.id?' selected':'')+'>　↳ '+esc(sf.name)+'</option>';
+    });
+  });
+  return html;
+}
 function openFolderModal(mode,parentId,target){
   S.modal={type:'folder',mode:mode,parentId:parentId||null,target:target||null,
-    name:target?target.name:'',color:target?(target.color||'amber'):'amber',icon:target?(target.icon||'📁'):'📁'};
+    name:target?target.name:'',color:target?(target.color||'amber'):'amber',icon:target?(target.icon||'folder'):'folder'};
   renderModal();
 }
 function submitFolderModal(e){
@@ -564,11 +946,16 @@ function submitFolderModal(e){
     S.folders.push(nf);
     if(m.parentId) S.expandedFolders[m.parentId]=true;
     S.selectedNav=nf.id;
-    saveFolders(); toast('已建立資料夾「'+name+'」');
+    if(saveFolders()) toast('已建立資料夾「'+name+'」');
   }else{
     snapshot('編輯資料夾「'+m.target.name+'」');
     m.target.name=name; m.target.color=m.color; m.target.icon=m.icon;
-    saveFolders(); toast('已更新資料夾「'+name+'」');
+    var newParent=m.parentId||null;
+    if((m.target.parentId||null)!==newParent){
+      m.target.parentId=newParent;
+      if(newParent) S.expandedFolders[newParent]=true;
+    }
+    if(saveFolders()) toast('已更新資料夾「'+name+'」');
   }
   closeModal(); render();
 }
@@ -582,8 +969,8 @@ function deleteFolder(folder){
       S.folders=S.folders.filter(function(f){ return !remove[f.id]; });
       S.items.forEach(function(it){ if(remove[it.folderId]) it.folderId=''; });
       if(remove[S.selectedNav]) S.selectedNav='all';
-      saveFolders(); saveItems(); closeConfirm();
-      toast('已刪除資料夾「'+folder.name+'」，項目已移至未分類');
+      var okF=saveFolders(), okI=saveItems(); closeConfirm();
+      if(okF&&okI) toast('已刪除資料夾「'+folder.name+'」，項目已移至未分類');
       render();
     });
 }
@@ -595,8 +982,7 @@ function moveFolderTo(folderId,targetParentId){
   snapshot('移動資料夾「'+f.name+'」');
   f.parentId=norm;
   if(norm) S.expandedFolders[norm]=true;
-  saveFolders();
-  toast('已將「'+f.name+'」移動至「'+(norm?breadcrumb(norm):'最上層')+'」');
+  if(saveFolders()) toast('已將「'+f.name+'」移動至「'+(norm?breadcrumb(norm):'最上層')+'」');
   render();
 }
 
@@ -616,7 +1002,7 @@ function fallbackTitle(data){
 function openItemModal(editing){
   S.modal={type:'item',editing:editing||null,
     contentType:(editing&&(editing.fileData||editing.platform==='pdf'||editing.platform==='image'))?'file':'link',
-    platform:editing?editing.platform:'web',
+    platform:editing?editing.platform:'',
     folderId:editing?(editing.folderId||''):(S.selectedNav!=='all'&&S.selectedNav!=='uncategorized'?S.selectedNav:''),
     tags:editing?(editing.tags||[]).slice():[], tagColorId:COLORS[9].id,
     fileData:editing?(editing.fileData||null):null, fileName:editing?(editing.fileName||''):'',
@@ -642,22 +1028,25 @@ function submitItemModal(e){
   var now=new Date().toISOString();
   if(m.editing){
     snapshot('編輯收藏「'+m.editing.title+'」');
-    Object.assign(m.editing,data,{updatedAt:now});
-    toast('已更新收藏內容');
+    Object.assign(m.editing,data,{updatedAt:now,updatedBy:(S.settings.userName||'').trim()});
+    // 一定要先存檔、看存檔「真的」有沒有成功，才能決定要不要顯示成功的提示——
+    // 不然瀏覽器空間不足時，使用者會同時看到「已更新」跟「儲存失敗」兩則矛盾的訊息。
+    if(saveItems()) toast('已更新收藏內容');
   }else{
     snapshot('新增收藏「'+data.title+'」');
-    S.items.unshift(Object.assign({id:uid('item')},data,{createdAt:now,updatedAt:now}));
-    toast('已成功加入收藏庫！');
+    var newRec=Object.assign({id:uid('item')},data,{createdAt:now,updatedAt:now});
+    stampNewItem(newRec);
+    S.items.unshift(newRec);
+    if(saveItems()) toast('已成功加入收藏庫！');
   }
-  saveItems();
   closeModal(); render();
 }
 function deleteItem(item){
   openConfirm('刪除此收藏項目？','確定要永久刪除「'+item.title+'」嗎？此動作無法復原。','確認刪除',true,function(){
     snapshot('刪除收藏「'+item.title+'」');
     S.items=S.items.filter(function(it){ return it.id!==item.id; });
-    saveItems(); closeConfirm(); closeModal();
-    toast('已刪除該收藏項目');
+    var ok=saveItems(); closeConfirm(); closeModal();
+    if(ok) toast('已刪除該收藏項目');
     render();
   });
 }
@@ -666,8 +1055,7 @@ function moveItemTo(itemId,folderId){
   if((it.folderId||'')===(folderId||'')) return;
   snapshot('移動「'+it.title+'」');
   it.folderId=folderId||''; it.updatedAt=new Date().toISOString();
-  saveItems();
-  toast('已將項目移動至「'+(folderId?breadcrumb(folderId):'未分類')+'」');
+  if(saveItems()) toast('已將項目移動至「'+(folderId?breadcrumb(folderId):'未分類')+'」');
   render();
 }
 function addCustomPlatform(name,emoji){
@@ -677,23 +1065,23 @@ function addCustomPlatform(name,emoji){
   var builtinMatch=Object.keys(PLATFORMS).filter(function(k){ return PLATFORMS[k].name.toLowerCase()===name.toLowerCase(); })[0];
   if(builtinMatch) return builtinMatch;
   var np={id:uid('plat'),name:name,emoji:(emoji||'🔗')};
-  S.customPlatforms.push(np); savePlatforms();
-  toast('已新增自訂平台「'+name+'」');
+  S.customPlatforms.push(np);
+  if(savePlatforms()) toast('已新增自訂平台「'+name+'」');
   return np.id;
 }
 function deleteCustomPlatform(id){
   var p=S.customPlatforms.filter(function(x){ return x.id===id; })[0]; if(!p) return;
   S.customPlatforms=S.customPlatforms.filter(function(x){ return x.id!==id; });
   if(S.selectedPlatform===id) S.selectedPlatform='all';
-  savePlatforms();
-  toast('已移除自訂平台「'+p.name+'」');
+  if(savePlatforms()) toast('已移除自訂平台「'+p.name+'」');
   renderModal(); render();
 }
 
 // =====================================================================
-// 備份 / 還原（JSON）
+// 備份 / 還原（JSON ／ Excel(CSV)）
 // =====================================================================
-function exportData(){
+function exportData(fmt){
+  if(fmt==='csv'){ exportCSV(); return; }
   var payload={app:'收集整理｜日常小秘書',format:'collect-tidy-v1',exportedAt:new Date().toISOString(),
     folders:S.folders,items:S.items,customPlatforms:S.customPlatforms,tagColors:S.tagColors};
   var text=JSON.stringify(payload,null,2);
@@ -706,17 +1094,144 @@ function exportData(){
   setTimeout(function(){ try{ a.remove(); URL.revokeObjectURL(url); }catch(e){} },3000);
   toast('已匯出 '+S.items.length+' 筆收藏與 '+S.folders.length+' 個資料夾');
 }
+// ----- CSV 欄位讀寫小工具 -----
+var CSV_HEADER=['ID','標題','網址','平台','資料夾路徑','標籤','筆記','建立時間','修改時間'];
+function csvField(v){
+  v=v==null?'':String(v);
+  if(/["\,\r\n]/.test(v)) return '"'+v.replace(/"/g,'""')+'"';
+  return v;
+}
+function exportCSV(){
+  var fullHeader=CSV_HEADER.concat(['個別流水號','總流水號']);
+  var lines=[fullHeader.map(csvField).join(',')];
+  S.items.forEach(function(it){
+    var row=[
+      it.id, it.title||'', it.url||'', platformInfo(it.platform).name,
+      it.folderId?breadcrumb(it.folderId):'未分類',
+      (it.tags||[]).join('；'), it.notes||'', it.createdAt||'', it.updatedAt||'',
+      it.platformSerial||'', it.globalSerial||''
+    ];
+    lines.push(row.map(csvField).join(','));
+  });
+  var text='﻿'+lines.join('\r\n');
+  var blob=new Blob([text],{type:'text/csv;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  var d=new Date(); var stamp=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes());
+  a.href=url; a.download='收集整理備份-'+stamp+'.csv'; a.style.display='none';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ try{ a.remove(); URL.revokeObjectURL(url); }catch(e){} },3000);
+  toast('已匯出 '+S.items.length+' 筆收藏為 CSV（可直接用 Excel 開啟）');
+}
+// 把 CSV 文字切成一列一列、一格一格（處理引號包住的欄位、欄位裡的逗號／換行、"" 代表一個引號）
+function parseCSVText(text){
+  text=String(text||'');
+  if(text.charCodeAt(0)===0xFEFF) text=text.slice(1); // 去掉 Excel 常見的 UTF-8 BOM
+  var rows=[], row=[], field='', inQuotes=false, i=0, n=text.length;
+  while(i<n){
+    var c=text[i];
+    if(inQuotes){
+      if(c==='"'){
+        if(text[i+1]==='"'){ field+='"'; i+=2; continue; }
+        inQuotes=false; i++; continue;
+      }
+      field+=c; i++; continue;
+    }
+    if(c==='"'){ inQuotes=true; i++; continue; }
+    if(c===','){ row.push(field); field=''; i++; continue; }
+    if(c==='\r'){ i++; continue; }
+    if(c==='\n'){ row.push(field); rows.push(row); row=[]; field=''; i++; continue; }
+    field+=c; i++;
+  }
+  row.push(field); rows.push(row);
+  while(rows.length&&rows[rows.length-1].length===1&&rows[rows.length-1][0]==='') rows.pop();
+  return rows;
+}
+// 用平台「顯示名稱」找回平台 id；找不到就當作自訂平台，新建一個（newPlats 是這次匯入批次內還沒存檔的暫存陣列）
+function resolvePlatformIdByName(name,newPlats){
+  name=String(name||'').trim();
+  if(!name) return '';
+  var b=Object.keys(PLATFORMS).filter(function(k){ return PLATFORMS[k].name===name; })[0];
+  if(b) return b;
+  var exist=S.customPlatforms.filter(function(p){ return p.name===name; })[0];
+  if(exist) return exist.id;
+  var already=newPlats.filter(function(p){ return p.name===name; })[0];
+  if(already) return already.id;
+  var np={id:uid('plat'),name:name,emoji:'🔗'};
+  newPlats.push(np);
+  return np.id;
+}
+// 用「資料夾路徑」字串（例如「旅遊靈感 / 東京」）找回或新建資料夾，最多支援到兩層（主／副），超過兩段會把第二段以後合併成副資料夾名稱
+function resolveFolderPathId(pathStr,newFolders){
+  pathStr=String(pathStr||'').trim();
+  if(!pathStr||pathStr==='未分類') return '';
+  var segs=pathStr.split('/').map(function(s){ return s.trim(); }).filter(Boolean);
+  if(!segs.length) return '';
+  var rootName=segs[0];
+  var subName=segs.length>1?segs.slice(1).join(' / '):null;
+  var root=S.folders.filter(function(f){ return !f.parentId&&f.name===rootName; })[0]
+         || newFolders.filter(function(f){ return !f.parentId&&f.name===rootName; })[0];
+  if(!root){ root={id:uid('col'),name:rootName,parentId:null,color:'amber',icon:'folder'}; newFolders.push(root); }
+  if(!subName) return root.id;
+  var sub=S.folders.filter(function(f){ return f.parentId===root.id&&f.name===subName; })[0]
+       || newFolders.filter(function(f){ return f.parentId===root.id&&f.name===subName; })[0];
+  if(!sub){ sub={id:uid('col'),name:subName,parentId:root.id,color:'amber',icon:'folder'}; newFolders.push(sub); }
+  return sub.id;
+}
+// 把解析好的 CSV 表格（rows）轉成跟 JSON 備份一樣形狀的 {folders,items,customPlatforms,tagColors}，這樣後面合併匯入的程式就能共用同一套
+function csvRowsToPayload(rows){
+  if(!rows||!rows.length) return null;
+  var header=rows[0].map(function(h){ return String(h||'').trim(); });
+  var idx={};
+  for(var k=0;k<CSV_HEADER.length;k++){
+    var p=header.indexOf(CSV_HEADER[k]);
+    if(p<0) return null; // 欄位標題對不上，代表不是這個頁面匯出的 CSV 格式
+    idx[CSV_HEADER[k]]=p;
+  }
+  var newFolders=[], newPlats=[], items=[];
+  for(var r=1;r<rows.length;r++){
+    var row=rows[r];
+    if(!row||row.every(function(c){ return String(c||'').trim()===''; })) continue;
+    var now=new Date().toISOString();
+    var data={
+      title:String(row[idx['標題']]||'').trim(),
+      url:String(row[idx['網址']]||'').trim(),
+      platform:resolvePlatformIdByName(row[idx['平台']],newPlats),
+      folderId:resolveFolderPathId(row[idx['資料夾路徑']],newFolders),
+      tags:String(row[idx['標籤']]||'').split('；').map(function(s){ return s.trim(); }).filter(Boolean),
+      notes:String(row[idx['筆記']]||'').trim(),
+      coverUrl:'', fileData:null, fileName:''
+    };
+    data.title=data.title||fallbackTitle(Object.assign({},data,{_fileName:''}));
+    items.push(Object.assign({id:String(row[idx['ID']]||'').trim()||uid('item')},data,{
+      createdAt:String(row[idx['建立時間']]||'').trim()||now,
+      updatedAt:String(row[idx['修改時間']]||'').trim()||now
+    }));
+  }
+  return {app:'收集整理｜日常小秘書',format:'collect-tidy-csv-v1',folders:newFolders,items:items,customPlatforms:newPlats,tagColors:{}};
+}
 function handleImportFile(e){
   var file=e.target.files&&e.target.files[0]; if(!file) return;
+  var isCsv=/\.csv$/i.test(file.name)||file.type==='text/csv';
   var reader=new FileReader();
   reader.onload=function(ev){
+    var raw=String(ev.target.result||'');
+    if(isCsv){
+      var rows;
+      try{ rows=parseCSVText(raw); }catch(err){ toast('無法讀取這個 CSV 檔案','bad'); return; }
+      var parsedCsv=csvRowsToPayload(rows);
+      if(!parsedCsv){ toast('CSV 格式不正確（欄位標題需與這個頁面匯出的格式相符）','bad'); return; }
+      S.modal={type:'importPreview',fileName:file.name,data:parsedCsv,sourceFormat:'csv'};
+      renderModal();
+      return;
+    }
     var parsed;
-    try{ parsed=JSON.parse(String(ev.target.result||'{}')); }
+    try{ parsed=JSON.parse(raw||'{}'); }
     catch(err){ toast('無法讀取這個檔案，請確認是這個頁面匯出的備份檔','bad'); return; }
     if(!parsed||!Array.isArray(parsed.items)||!Array.isArray(parsed.folders)){
       toast('檔案格式不正確（缺少資料夾或項目欄位）','bad'); return;
     }
-    S.modal={type:'importPreview',fileName:file.name,data:parsed};
+    S.modal={type:'importPreview',fileName:file.name,data:parsed,sourceFormat:'json'};
     renderModal();
   };
   reader.onerror=function(){ toast('讀取檔案失敗，請再試一次','bad'); };
@@ -726,12 +1241,14 @@ function handleImportFile(e){
 function confirmImport(mode){
   var m=S.modal; var data=m.data;
   snapshot(mode==='merge'?'合併匯入資料':'覆蓋匯入資料');
+  var successMsg; // 先記下訊息文字，等下面真的存檔成功了才顯示——匯入是最容易一次灌進大量資料（尤其是帶圖片的備份檔）
+                  // 而把瀏覽器空間塞滿的情境，不能像以前那樣存檔前就先講「已匯入成功」。
   if(mode==='replace'){
     S.folders=data.folders; S.items=data.items;
     if(Array.isArray(data.customPlatforms)) S.customPlatforms=data.customPlatforms;
     if(data.tagColors&&typeof data.tagColors==='object') S.tagColors=data.tagColors;
     S.selectedNav='all';
-    toast('已覆蓋還原 '+data.items.length+' 筆收藏資料');
+    successMsg='已覆蓋還原 '+data.items.length+' 筆收藏資料';
   }else{
     var existIds={}; S.folders.forEach(function(f){ existIds[f.id]=1; });
     var newFolders=data.folders.filter(function(f){ return !existIds[f.id]; });
@@ -747,9 +1264,13 @@ function confirmImport(mode){
       S.customPlatforms=S.customPlatforms.concat(data.customPlatforms.filter(function(p){ return !existPlatIds[p.id]; }));
     }
     if(data.tagColors&&typeof data.tagColors==='object') S.tagColors=Object.assign({},data.tagColors,S.tagColors);
-    toast('已合併匯入 '+merged.length+' 筆收藏資料');
+    successMsg='已合併匯入 '+merged.length+' 筆收藏資料';
   }
-  saveFolders(); saveItems(); savePlatforms(); saveTagColors();
+  resyncSerialCounters();
+  backfillMissingSerials();
+  backfillFolderIcons();
+  var okF=saveFolders(), okI=saveItems(), okP=savePlatforms(), okT=saveTagColors();
+  if(okF&&okI&&okP&&okT) toast(successMsg);
   closeModal(); render();
 }
 
@@ -776,19 +1297,19 @@ function renderMoveList(kind,id){
   var excluded={};
   if(kind==='folder'){ excluded[id]=1; descendantIds(id).forEach(function(d){ excluded[d]=1; }); }
   html+='<div class="moveopt'+(!curFolderId?' cur':'')+'" data-act="move-pick" data-kind="'+kind+'" data-target="">'
-      + '<span>📂</span><span>'+(kind==='folder'?'設為最上層主資料夾':'未分類')+'</span>'
+      + '<span>'+icon('folder')+'</span><span>'+(kind==='folder'?'設為最上層主資料夾':'未分類')+'</span>'
       + (!curFolderId?'<span style="margin-left:auto;color:var(--t5);font-size:11px">目前位置</span>':'') + '</div>';
   rootFolders().forEach(function(rf){
     if(excluded[rf.id]) return;
     var isCur = kind==='item' ? curFolderId===rf.id : curFolderId===rf.id;
     html+='<div class="moveopt'+(isCur?' cur':'')+'" data-act="move-pick" data-kind="'+kind+'" data-target="'+rf.id+'">'
-        + '<span>'+(rf.icon||'📁')+'</span><span>'+esc(rf.name)+'</span>'
+        + '<span style="color:'+colorMeta(rf.color).hex+'">'+icon(rf.icon||'folder')+'</span><span>'+esc(rf.name)+'</span>'
         + (isCur?'<span style="margin-left:auto;color:var(--t5);font-size:11px">目前位置</span>':'') + '</div>';
     subFolders(rf.id).forEach(function(sf){
       if(excluded[sf.id]) return;
       var isCurSub = curFolderId===sf.id;
       html+='<div class="moveopt'+(isCurSub?' cur':'')+'" data-act="move-pick" data-kind="'+kind+'" data-target="'+sf.id+'" style="padding-left:30px">'
-          + '<span>↳ '+(sf.icon||'📁')+'</span><span>'+esc(sf.name)+'</span>'
+          + '<span>↳</span><span style="color:'+colorMeta(sf.color).hex+'">'+icon(sf.icon||'folder')+'</span><span>'+esc(sf.name)+'</span>'
           + (isCurSub?'<span style="margin-left:auto;color:var(--t5);font-size:11px">目前位置</span>':'') + '</div>';
     });
   });
@@ -808,17 +1329,18 @@ function renderModal(){
     var pMeta=colorMeta(m.color);
     html='<div class="ov" data-act="ov-close" data-mtype="folder">'
       + '<div class="panel">'
-      +   '<div class="panel-hd"><h3>'+(m.mode==='create'?(m.parentId?'新增副資料夾':'新增主資料夾'):'編輯資料夾')+'</h3><button type="button" data-act="modal-close">✕</button></div>'
+      +   '<div class="panel-hd"><h3>'+(m.mode==='create'?'新增資料夾':'編輯資料夾')+'</h3><button type="button" data-act="modal-close">'+icon('x')+'</button></div>'
       +   '<form id="folderForm" class="panel-bd">'
-      +     (m.mode==='create'&&m.parentId?'<div class="hint" style="margin-bottom:10px">上層主資料夾：'+esc(breadcrumb(m.parentId))+'</div>':'')
-      +     '<div class="preview-row"><div class="pic">'+m.icon+'</div><div style="flex:1;font-weight:700;color:var(--bd)">'+esc($('ff-name')?'':(m.name||'資料夾預覽名稱'))+'<span id="ff-prevname">'+esc(m.name||'資料夾預覽名稱')+'</span></div>'
+      +     '<div class="preview-row"><div class="pic" style="color:'+pMeta.hex+'">'+icon(m.icon)+'</div><div style="flex:1;font-weight:700;color:var(--bd)"><span id="ff-prevname">'+esc(m.name||'資料夾預覽名稱')+'</span></div>'
       +       '<span class="plattag" style="'+pillStyle(pMeta.hex)+'">'+pMeta.label+'</span></div>'
       +     '<div class="field"><label class="lb">資料夾名稱</label><input type="text" id="ff-name" required value="'+esc(m.name)+'" placeholder="例如：旅遊靈感、UI 參考"></div>'
+      +     '<div class="field"><label class="lb">上層資料夾</label><select class="full" id="ff-parent">'+buildFolderSelectOptions(m.parentId,m.mode==='edit'&&m.target?m.target.id:null)+'</select>'
+      +       '<div class="hint">選「最上層」會變成主資料夾；選某個主資料夾，就會變成它的副資料夾。之後也可以隨時回來這裡調整。</div></div>'
       +     '<div class="field"><label class="lb">顏色</label><div class="colorgrid" id="ff-colorgrid">'
       +       COLORS.map(function(c){ return '<div class="colorcell'+(m.color===c.id?' on':'')+'" data-act="pick-color" data-id="'+c.id+'" title="'+c.label+'"><span class="sw" style="background:'+c.hex+'"></span></div>'; }).join('')
       +     '</div></div>'
-      +     '<div class="field"><label class="lb">圖示</label><div class="icongrid" id="ff-icongrid">'
-      +       FOLDER_ICONS.map(function(ic){ return '<div class="iconcell'+(m.icon===ic?' on':'')+'" data-act="pick-icon" data-ic="'+ic+'">'+ic+'</div>'; }).join('')
+      +     '<div class="field"><label class="lb">圖示</label><div class="icongrid" id="ff-icongrid" style="color:'+pMeta.hex+'">'
+      +       FOLDER_ICONS.map(function(ic){ return '<div class="iconcell'+(m.icon===ic?' on':'')+'" data-act="pick-icon" data-ic="'+ic+'">'+icon(ic)+'</div>'; }).join('')
       +     '</div></div>'
       +   '</form>'
       +   '<div class="panel-ft"><button type="button" class="btn" data-act="modal-close">取消</button><button type="submit" form="folderForm" class="btn pri">儲存</button></div>'
@@ -826,7 +1348,6 @@ function renderModal(){
   }
 
   else if(m.type==='item'){
-    var combined=allPlatforms();
     var folderOpts='<option value="">未分類</option>'+rootFolders().map(function(rf){
       var o='<option value="'+rf.id+'"'+(m.folderId===rf.id?' selected':'')+'>📁 '+esc(rf.name)+'</option>';
       subFolders(rf.id).forEach(function(sf){ o+='<option value="'+sf.id+'"'+(m.folderId===sf.id?' selected':'')+'>　↳ '+esc(sf.name)+'</option>'; });
@@ -834,21 +1355,20 @@ function renderModal(){
     }).join('');
     html='<div class="ov" data-act="ov-close" data-mtype="item">'
       + '<div class="panel lg">'
-      +   '<div class="panel-hd"><h3>'+(m.editing?'編輯收藏內容':'新增跨平台收藏')+'</h3><button type="button" data-act="modal-close">✕</button></div>'
+      +   '<div class="panel-hd"><h3>'+(m.editing?'編輯收藏內容':'新增跨平台收藏')+'</h3><button type="button" data-act="modal-close">'+icon('x')+'</button></div>'
       +   '<form id="itemForm" class="panel-bd">'
-      +     '<div class="segtab"><button type="button" data-act="ct-switch" data-v="link" class="'+(m.contentType==='link'?'on':'')+'">🔗 貼文與網頁連結</button>'
-      +       '<button type="button" data-act="ct-switch" data-v="file" class="'+(m.contentType==='file'?'on':'')+'">📤 上傳圖片／PDF</button></div>'
+      +     '<div class="segtab"><button type="button" data-act="ct-switch" data-v="link" class="'+(m.contentType==='link'?'on':'')+'">'+icon('link')+' 貼文與網頁連結</button>'
+      +       '<button type="button" data-act="ct-switch" data-v="file" class="'+(m.contentType==='file'?'on':'')+'">'+icon('upload')+' 上傳圖片／PDF</button></div>'
       +     (m.contentType==='link' ?
           ( '<div class="field"><label class="lb">來源網址</label><input type="url" id="if-url" value="'+esc(m.url||'')+'" placeholder="https://..." data-act="url-input"></div>'
-          + '<div class="field"><label class="lb">來源平台</label><div class="platgrid" id="if-platgrid">'
-          +   combined.map(function(p){ return '<div class="platopt'+(m.platform===p.id?' on':'')+'" data-act="pick-plat" data-id="'+p.id+'">'+p.emoji+' '+esc(p.name)+'</div>'; }).join('')
-          +   '<div class="platopt" data-act="add-plat-toggle">＋ 自訂義</div>'
-          + '</div>'
-          + (m.addingPlatform?('<div class="chipin" style="margin-top:8px"><input type="text" id="if-newplat" value="'+esc(m.newPlatName||'')+'" placeholder="平台名稱（如 Threads、小紅書）"><button type="button" class="btn sm pri" data-act="add-plat-go">新增</button></div>'):'')
+          + '<div class="field"><label class="lb">來源平台 <span class="hint">（選填，不選預設顯示為一般網頁）</span></label>'
+          +   '<div style="display:flex;gap:8px"><select class="full" id="if-plat" style="flex:1">'+platformSelectOptions(m.platform)+'</select>'
+          +     '<button type="button" class="btn sm" data-act="add-plat-toggle">＋ 自訂</button></div>'
+          + (m.addingPlatform?('<div class="chipin" style="margin-top:8px"><input type="text" id="if-newplat" value="'+esc(m.newPlatName||'')+'" placeholder="平台名稱（如 巴哈姆特、Netflix）"><button type="button" class="btn sm pri" data-act="add-plat-go">新增</button></div>'):'')
           + '</div>' )
         : ( '<div class="field"><label class="lb">選擇本地檔案（圖片或 PDF，上限 4MB）</label>'
           + '<label class="uploadbox">'
-          +   '<div class="ic">📤</div><div style="font-weight:700;color:var(--bd)">'+esc(m.fileName||'點擊選擇檔案上傳')+'</div>'
+          +   '<div class="ic">'+icon('upload')+'</div><div style="font-weight:700;color:var(--bd)">'+esc(m.fileName||'點擊選擇檔案上傳')+'</div>'
           +   '<div class="hint">支援圖片預覽與 PDF 附件儲存</div>'
           +   '<input type="file" id="if-file" accept="image/*,.pdf,application/pdf" style="display:none">'
           + '</label></div>' ) )
@@ -861,6 +1381,7 @@ function renderModal(){
       +     '<div class="field"><label class="lb">標籤（輸入後按 Enter 或點「加入」）</label>'
       +       '<div class="chipin"><input type="text" id="if-tagin" value="'+esc(m.tagInput||'')+'" placeholder="輸入標籤名稱..."><button type="button" class="btn sm pri" data-act="tag-add">加入</button></div>'
       +       '<div class="tagedit" id="if-tagedit">'+renderTagEdit(m.tags)+'</div>'
+      +       '<div id="if-tagsuggest">'+renderTagSuggestHtml()+'</div>'
       +     '</div>'
       +     '<div class="field"><label class="lb">個人筆記與靈感摘要</label><textarea id="if-notes" rows="3" placeholder="記錄重點、參考原因或執行靈感...">'+esc(m.notes||'')+'</textarea></div>'
       +   '</form>'
@@ -874,14 +1395,16 @@ function renderModal(){
     html='<div class="ov" data-act="ov-close" data-mtype="detail">'
       + '<div class="panel">'
       +   '<div style="height:200px;position:relative;background:'+(cover?'#000':darken(plat.hex,-0.1))+';background:linear-gradient(135deg,'+plat.hex+','+darken(plat.hex,.25)+');display:flex;align-items:center;justify-content:center;border-radius:20px 20px 0 0;overflow:hidden">'
-      +     (cover?'<img src="'+cover+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">':'<div style="font-size:48px">'+plat.emoji+'</div>')
-      +     '<button type="button" data-act="modal-close" style="position:absolute;top:10px;right:10px;border:none;background:rgba(0,0,0,.45);color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer">✕</button>'
-      +     '<span class="plattag" style="position:absolute;bottom:10px;left:14px">'+plat.emoji+' '+esc(plat.name)+'</span>'
+      +     (cover?'<img src="'+cover+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">':'<div style="font-size:48px;color:#fff">'+icon(plat.icon)+'</div>')
+      +     '<button type="button" data-act="modal-close" style="position:absolute;top:10px;right:10px;border:none;background:rgba(0,0,0,.45);color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer">'+icon('x')+'</button>'
+      +     '<span class="plattag" style="position:absolute;bottom:10px;left:14px;color:'+plat.hex+'">'+icon(plat.icon)+' '+esc(plat.name)+'</span>'
       +   '</div>'
       +   '<div class="panel-bd">'
       +     '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap">'
-      +       '<span class="plattag">📂 '+esc(breadcrumb(it.folderId))+'</span>'
-      +       '<button type="button" class="btn sm" data-act="detail-move" data-id="'+it.id+'">📤 移動</button>'
+      +       '<span class="plattag">'+icon('folder')+' '+esc(breadcrumb(it.folderId))+'</span>'
+      +       (it.globalSerial?('<span class="plattag">'+icon('hash')+' '+esc(it.globalSerial)+(it.platformSerial?(' · '+esc(it.platformSerial)):'')+'</span>'):'')
+      +       autoClassifyChipHtml(it)
+      +       '<button type="button" class="btn sm" data-act="detail-move" data-id="'+it.id+'">'+icon('move')+' 移動</button>'
       +     '</div>'
       +     '<h2 style="font-size:18px;color:var(--bd);margin-bottom:12px">'+esc(it.title)+'</h2>'
       +     (it.url?('<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--bdr);border-radius:12px;padding:10px 12px;margin-bottom:12px">'
@@ -894,8 +1417,8 @@ function renderModal(){
       +     '<div style="background:var(--bg);border:1px solid var(--bdr);border-radius:12px;padding:12px;font-size:13.5px;white-space:pre-wrap;margin-bottom:12px">'+esc(it.notes||'尚未填寫個人筆記說明。')+'</div>'
       +     (it.tags&&it.tags.length?('<div class="tagwrap" style="padding:0 0 12px">'+it.tags.map(function(t){ var st=tagStyle(t); return '<span class="pill" style="'+pillStyle(st.hex)+'" data-act="detail-tag" data-tag="'+esc(t)+'">#'+esc(t)+'</span>'; }).join('')+'</div>'):'')
       +     '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid #f1ece5;flex-wrap:wrap">'
-      +       '<div class="hint" style="line-height:1.8">加入：'+fmtDT(it.createdAt)+'<br>修改：'+fmtDT(it.updatedAt)+'</div>'
-      +       '<div style="display:flex;gap:8px"><button type="button" class="btn sm" data-act="detail-edit" data-id="'+it.id+'">✏️ 編輯</button><button type="button" class="btn sm dng" data-act="detail-del" data-id="'+it.id+'">🗑️ 刪除</button></div>'
+      +       '<div class="hint" style="line-height:1.8">加入：'+fmtDT(it.createdAt)+(it.createdBy?(' · '+esc(it.createdBy)):'')+(neverEditedSinceCreated(it)?'':('<br>修改：'+fmtDT(it.updatedAt)+(it.updatedBy?(' · '+esc(it.updatedBy)):'')))+'</div>'
+      +       '<div style="display:flex;gap:8px"><button type="button" class="btn sm" data-act="detail-edit" data-id="'+it.id+'">'+icon('pencil')+' 編輯</button><button type="button" class="btn sm dng" data-act="detail-del" data-id="'+it.id+'">'+icon('trash-2')+' 刪除</button></div>'
       +     '</div>'
       +   '</div>'
       + '</div></div>';
@@ -906,21 +1429,24 @@ function renderModal(){
     var label = kind==='item' ? (S.items.filter(function(x){return x.id===m.id;})[0]||{}).title : (folderById(m.id)||{}).name;
     html='<div class="ov" data-act="ov-close" data-mtype="move">'
       + '<div class="panel sm">'
-      +   '<div class="panel-hd"><h3>移動'+(kind==='item'?'收藏':'資料夾')+'：'+esc(label||'')+'</h3><button type="button" data-act="modal-close">✕</button></div>'
+      +   '<div class="panel-hd"><h3>移動'+(kind==='item'?'收藏':'資料夾')+'：'+esc(label||'')+'</h3><button type="button" data-act="modal-close">'+icon('x')+'</button></div>'
       +   '<div class="panel-bd"><div class="movelist">'+renderMoveList(kind,m.id)+'</div></div>'
       + '</div></div>';
   }
 
   else if(m.type==='importPreview'){
     var d=m.data;
+    var isCsv=m.sourceFormat==='csv';
     html='<div class="ov" data-act="ov-close" data-mtype="importPreview">'
       + '<div class="panel sm">'
-      +   '<div class="panel-hd"><h3>匯入備份資料</h3><button type="button" data-act="modal-close">✕</button></div>'
+      +   '<div class="panel-hd"><h3>匯入備份資料</h3><button type="button" data-act="modal-close">'+icon('x')+'</button></div>'
       +   '<div class="panel-bd">'
-      +     '<div class="hint" style="margin-bottom:10px">檔案：'+esc(m.fileName)+'</div>'
-      +     '<div class="statrow"><div><div class="num">'+d.folders.length+'</div><div class="lb2">資料夾</div></div><div><div class="num">'+d.items.length+'</div><div class="lb2">收藏項目</div></div><div><div class="num">'+((d.customPlatforms&&d.customPlatforms.length)||0)+'</div><div class="lb2">自訂平台</div></div></div>'
+      +     '<div class="hint" style="margin-bottom:10px">檔案：'+esc(m.fileName)+'（'+(isCsv?'CSV 表格':'JSON 完整備份')+'）</div>'
+      +     '<div class="statrow"><div><div class="num">'+d.folders.length+'</div><div class="lb2">'+(isCsv?'新增資料夾':'資料夾')+'</div></div><div><div class="num">'+d.items.length+'</div><div class="lb2">收藏項目</div></div><div><div class="num">'+((d.customPlatforms&&d.customPlatforms.length)||0)+'</div><div class="lb2">'+(isCsv?'新增平台':'自訂平台')+'</div></div></div>'
       +     '<button type="button" class="btn pri block" style="margin-bottom:8px" data-act="import-go" data-mode="merge">合併匯入（保留現有資料並加入新項目）</button>'
-      +     '<button type="button" class="btn block" data-act="import-go" data-mode="replace">完整覆蓋（以備份檔取代目前所有資料）</button>'
+      +     (isCsv
+          ? '<div class="note plain">CSV 表格只記錄收藏項目本身，不包含完整的資料夾清單（例如沒有收藏項目的空資料夾），所以沒有提供「完整覆蓋」選項，避免不小心清掉既有資料。如果需要完整覆蓋還原，請改用 JSON 備份檔。</div>'
+          : '<button type="button" class="btn block" data-act="import-go" data-mode="replace">完整覆蓋（以備份檔取代目前所有資料）</button>')
       +   '</div>'
       + '</div></div>';
   }
@@ -928,20 +1454,48 @@ function renderModal(){
   else if(m.type==='settings'){
     html='<div class="ov" data-act="ov-close" data-mtype="settings">'
       + '<div class="panel">'
-      +   '<div class="panel-hd"><h3>⚙️ 設定與資料備份</h3><button type="button" data-act="modal-close">✕</button></div>'
+      +   '<div class="panel-hd"><h3>'+icon('settings')+' 設定與資料備份 <span class="hint" style="font-weight:400">v'+APP_VERSION+'</span></h3><button type="button" data-act="modal-close">'+icon('x')+'</button></div>'
       +   '<div class="panel-bd">'
       +     '<div class="statrow"><div><div class="num">'+S.items.length+'</div><div class="lb2">收藏項目</div></div><div><div class="num">'+S.folders.length+'</div><div class="lb2">資料夾數</div></div><div><div class="num">'+allTagsWithCount().length+'</div><div class="lb2">標籤分類</div></div></div>'
-      +     '<label class="lb">資料備份與還原</label>'
-      +     '<button type="button" class="btn pri block" style="margin-bottom:8px" data-act="export-go">⬇️ 匯出資料 (JSON)</button>'
-      +     '<button type="button" class="btn block" style="margin-bottom:4px" data-act="import-trigger">⬆️ 匯入資料 (JSON)</button>'
-      +     '<input type="file" id="importFileInput" accept=".json,application/json" style="display:none">'
-      +     '<div class="note plain">這一頁的資料只存在這台裝置的瀏覽器裡，換裝置或清除瀏覽器資料前，記得先匯出備份。</div>'
+      +     '<label class="lb">使用者名稱</label>'
+      +     '<div style="display:flex;gap:8px;margin-bottom:4px"><input type="text" class="full" id="settingsUserName" value="'+esc(S.settings.userName||'')+'" placeholder="例如：小哥、媽媽、Alex" style="flex:1"><button type="button" class="btn sm pri" style="flex:0 0 auto" data-act="save-username">儲存</button></div>'
+      +     '<div class="note plain">新增或修改收藏時會蓋上這個名字當作建立者／修改者，也可以在搜尋框直接搜尋這個名字。提醒：這不是真正的帳號登入系統，只是先記住「這台裝置現在是誰在用」——如果同一台裝置同時有多人輪流使用，沒辦法自動分辨是誰操作的。</div>'
+      +     '<label class="lb" style="margin-top:14px">資料備份與還原</label>'
+      +     '<div style="display:flex;gap:8px;margin-bottom:8px"><select class="full" id="export-fmt-select" style="flex:1">'
+      +       '<option value="json">完整備份 (JSON)</option>'
+      +       '<option value="csv">Excel 表格 (CSV)</option>'
+      +     '</select><button type="button" class="btn pri" style="flex:0 0 auto" data-act="export-go">'+icon('download')+' 匯出</button></div>'
+      +     '<button type="button" class="btn block" style="margin-bottom:4px" data-act="import-trigger">'+icon('upload')+' 匯入備份（JSON 或 CSV）</button>'
+      +     '<input type="file" id="importFileInput" accept=".json,application/json,.csv,text/csv" style="display:none">'
+      +     '<div class="note plain">JSON 是完整備份（含資料夾顏色／圖示、自訂平台等所有設定），建議定期匯出保存一份。CSV 可以直接用 Excel 開啟、排序或編輯收藏清單，但不含圖片／PDF附件內容，資料夾階層只會記錄成「資料夾路徑」欄位文字，CSV 裡的流水號欄位僅供查看排序用，匯入時一律會重新核發流水號。換裝置或清除瀏覽器資料前，記得先匯出備份。</div>'
       +     (S.customPlatforms.length?('<label class="lb" style="margin-top:16px">自訂平台 ('+S.customPlatforms.length+')</label><div class="tagwrap">'
-          + S.customPlatforms.map(function(p){ return '<span class="pill" style="background:var(--crm);color:var(--t)">'+esc(p.emoji||'🔗')+' '+esc(p.name)+' <button type="button" data-act="del-plat" data-id="'+p.id+'" style="border:none;background:none;cursor:pointer">✕</button></span>'; }).join('')
+          + S.customPlatforms.map(function(p){ return '<span class="pill" style="background:var(--crm);color:var(--t)">'+icon('link')+' '+esc(p.name)+' <button type="button" data-act="del-plat" data-id="'+p.id+'" style="border:none;background:none;cursor:pointer">'+icon('x')+'</button></span>'; }).join('')
           + '</div>'):'')
-      +     '<div style="margin-top:18px;padding-top:14px;border-top:1px solid #f1ece5">'
-      +       '<button type="button" class="btn dng block" data-act="reset-all">🗑️ 清空所有資料</button>'
+      +     '<div style="margin-top:16px;padding-top:14px;border-top:1px solid #f1ece5">'
+      +       '<button type="button" class="btn block" data-act="open-changelog">'+icon('scroll-text')+' 版本歷程與更新日誌</button>'
       +     '</div>'
+      +     '<div style="margin-top:12px;padding-top:14px;border-top:1px solid #f1ece5">'
+      +       '<button type="button" class="btn dng block" data-act="reset-all">'+icon('trash-2')+' 清空所有資料</button>'
+      +     '</div>'
+      +   '</div>'
+      + '</div></div>';
+  }
+
+  else if(m.type==='changelog'){
+    html='<div class="ov" data-act="ov-close" data-mtype="changelog">'
+      + '<div class="panel">'
+      +   '<div class="panel-hd"><h3>'+icon('scroll-text')+' 版本歷程與更新日誌</h3><button type="button" data-act="modal-close">'+icon('x')+'</button></div>'
+      +   '<div class="panel-bd">'
+      +     '<div class="hint" style="margin-bottom:12px">每次更新這個頁面的功能時，都會在這裡留下一筆紀錄。</div>'
+      +     CHANGELOG.map(function(c,idx){
+            return '<div style="padding:12px 0;'+(idx<CHANGELOG.length-1?'border-bottom:1px solid #f1ece5':'')+'">'
+              +   '<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap">'
+              +     '<span class="plattag" style="'+(idx===0?activeStyle('#8b7355'):pillStyle('#8b7355'))+'">v'+esc(c.version)+'</span>'
+              +     '<span class="hint">'+esc(c.date)+(idx===0?'・目前版本':'')+'</span>'
+              +   '</div>'
+              +   '<div style="font-size:13px;color:var(--t);line-height:1.7">'+esc(c.summary)+'</div>'
+              + '</div>';
+          }).join('')
       +   '</div>'
       + '</div></div>';
   }
@@ -956,6 +1510,139 @@ function renderTagEdit(tags){
     var st=tagStyle(t);
     return '<span class="pill" style="'+pillStyle(st.hex)+'" data-act="tag-cycle" data-tag="'+esc(t)+'">#'+esc(t)+' <button type="button" data-act="tag-del" data-tag="'+esc(t)+'">✕</button></span>';
   }).join('');
+}
+
+// =====================================================================
+// 標籤智慧推薦：依「來源平台」與標題／網址／筆記裡的關鍵字做規則比對，建議分類標籤與配色，可一鍵套用。
+// 誠實說明：這是關鍵字／平台規則比對，不是真正理解語意的 AI 分析——這個頁面刻意不打外部 API（不連網、不送出任何資料），
+// 所以沒辦法做到「看懂文字意思」的程度，只能用這種方式模擬出相近的效果。
+// =====================================================================
+var TAG_SUGGEST_RULES=[
+  {tag:'短影音',colorId:'coral',test:function(ctx){
+    return ['tiktok','douyin','kuaishou','xigua','hongguo'].indexOf(ctx.platform)>=0
+        || /短影音|short\s*video|reels?|shorts/i.test(ctx.text);
+  }},
+  {tag:'追劇清單',colorId:'plum',test:function(ctx){
+    return ['wetv','iqiyi','youku','mangotv','bilibili'].indexOf(ctx.platform)>=0
+        || /追劇|影集|電影|劇集|連續劇|drama|episode/i.test(ctx.text);
+  }},
+  {tag:'UI設計',colorId:'sky',test:function(ctx){
+    return /\bui\b|\bux\b|介面設計|版面設計|設計稿|design\s*system|figma|wireframe/i.test(ctx.text);
+  }},
+  {tag:'開箱評測',colorId:'gold',test:function(ctx){
+    return /開箱|評測|測評|心得|review|unbox/i.test(ctx.text);
+  }},
+  {tag:'社群靈感',colorId:'rose',test:function(ctx){
+    return ['instagram','threads','facebook','weibo','xiaohongshu','pinterest','dcard','line'].indexOf(ctx.platform)>=0
+        || /靈感|穿搭|美食分享|inspiration/i.test(ctx.text);
+  }}
+];
+function suggestTagsFor(m){
+  if(!m) return [];
+  var text=[m.title,m.url,m.notes].filter(Boolean).join(' ');
+  var ctx={platform:m.platform||'',text:text};
+  var already=m.tags||[];
+  return TAG_SUGGEST_RULES.filter(function(r){
+    if(already.indexOf(r.tag)>=0) return false;
+    try{ return r.test(ctx); }catch(e){ return false; }
+  });
+}
+function renderTagSuggestHtml(){
+  if(!S.modal) return '';
+  var sugg=suggestTagsFor(S.modal);
+  if(!sugg.length) return '';
+  return '<div class="hint" style="margin-top:6px">'+icon('lightbulb')+' 智慧推薦標籤（依平台與關鍵字比對，非真正AI語意分析）：</div>'
+    + '<div class="tagwrap" style="margin-top:4px">'
+    + sugg.map(function(s){
+        var hex=colorMeta(s.colorId).hex;
+        return '<span class="pill" style="'+pillStyle(hex)+';cursor:pointer" data-act="apply-suggest-tag" data-tag="'+esc(s.tag)+'" data-color="'+s.colorId+'">+ #'+esc(s.tag)+'</span>';
+      }).join('')
+    + '</div>';
+}
+function refreshTagSuggestBox(){ var box=$('if-tagsuggest'); if(box) box.innerHTML=renderTagSuggestHtml(); }
+
+// =====================================================================
+// 一鍵自動分類（卡片／清單／詳情頁都看得到）：標籤或平台只要有一個還空著，就會出現「未分類」提示，
+// 點一下不用開編輯視窗，直接依網址格式重新偵測平台、套用智慧推薦的全部標籤。
+// 跟編輯視窗裡的智慧推薦用同一套規則（關鍵字／平台比對，不是真正AI語意分析）。
+// =====================================================================
+function needsAutoClassify(it){ return !it.platform || !(it.tags&&it.tags.length); }
+// 判斷一筆項目「如果」要自動分類，會偵測到什麼（平台／新標籤），不實際套用、也不管原本有沒有勾選。
+// 單筆跟批次分類共用這一套判斷，確保兩個入口的偵測結果永遠一致。
+// 偵測不到任何東西（平台也沒有、新標籤也沒有）就回傳 null，呼叫端自行決定要怎麼提示使用者。
+function autoClassifyPreview(it){
+  if(!it.tags) it.tags=[];
+  var detectedPlat=(!it.platform&&it.url)?detectPlatform(it.url):'';
+  var probe=detectedPlat?Object.assign({},it,{platform:detectedPlat}):it;
+  var sugg=suggestTagsFor(probe).filter(function(s){ return it.tags.indexOf(s.tag)<0; });
+  if(!detectedPlat&&!sugg.length) return null;
+  return {detectedPlat:detectedPlat,sugg:sugg};
+}
+function applyAutoClassify(it,preview){
+  if(preview.detectedPlat) it.platform=preview.detectedPlat;
+  preview.sugg.forEach(function(s){
+    it.tags.push(s.tag);
+    if(!S.tagColors[s.tag]) S.tagColors[s.tag]=s.colorId;
+  });
+  it.updatedAt=new Date().toISOString();
+  it.updatedBy=(S.settings.userName||'').trim();
+}
+function autoClassifyItem(id){
+  var it=S.items.filter(function(x){ return x.id===id; })[0];
+  if(!it) return;
+  var preview=autoClassifyPreview(it);
+  if(!preview){
+    toast('沒有偵測到可以自動分類的內容，請手動編輯');
+    return;
+  }
+  snapshot('自動分類「'+it.title+'」');
+  applyAutoClassify(it,preview);
+  var okI=saveItems(), okT=saveTagColors();
+  var parts=[];
+  if(preview.detectedPlat) parts.push('平台→'+platformInfo(preview.detectedPlat).name);
+  if(preview.sugg.length) parts.push('標籤→'+preview.sugg.map(function(s){ return '#'+s.tag; }).join(' '));
+  if(okI&&okT) toast('已自動分類：'+parts.join('，'));
+  render();
+}
+// ---- 「未分類項目」頁的批次自動分類：一鍵全部分類 / 勾選後分類選取項目 ----
+// 跟單筆分類共用 autoClassifyPreview／applyAutoClassify，差別只在於一次處理多筆、
+// 只存一次還原快照（整批一次還原），並且用一則總結 toast 告知「真的改了幾筆、有幾筆偵測不到內容維持原樣」。
+function autoClassifyBulk(ids){
+  var targets=ids.map(function(id){ return S.items.filter(function(x){ return x.id===id; })[0]; }).filter(Boolean);
+  if(!targets.length) return;
+  var changed=[];
+  targets.forEach(function(it){
+    var preview=autoClassifyPreview(it);
+    if(preview) changed.push({it:it,preview:preview});
+  });
+  if(!changed.length){
+    toast('這 '+targets.length+' 筆都沒有偵測到可以自動分類的內容，請手動編輯');
+    return;
+  }
+  snapshot('一鍵自動分類 '+changed.length+' 筆項目');
+  changed.forEach(function(c){ applyAutoClassify(c.it,c.preview); });
+  var okI=saveItems(), okT=saveTagColors();
+  var skipped=targets.length-changed.length;
+  if(okI&&okT) toast('已自動分類 '+changed.length+' 筆'+(skipped?('，另外 '+skipped+' 筆沒有偵測到可分類內容、維持原樣'):''));
+  render();
+}
+function uncategorizedClassifiableList(){
+  return filteredItems().filter(function(it){ return S.selectedNav==='uncategorized'&&needsAutoClassify(it); });
+}
+function bulkClassifyAllUncategorized(){
+  var list=uncategorizedClassifiableList();
+  if(!list.length){ toast('目前沒有需要分類的項目'); return; }
+  autoClassifyBulk(list.map(function(it){ return it.id; }));
+}
+function bulkClassifySelected(){
+  if(!S.bulkSelectedIds.length){ toast('請先勾選至少一筆項目','bad'); return; }
+  var ids=S.bulkSelectedIds.slice();
+  S.bulkSelectedIds=[]; S.bulkSelectMode=false;
+  autoClassifyBulk(ids);
+}
+function autoClassifyChipHtml(it){
+  if(!needsAutoClassify(it)) return '';
+  return '<span class="pill autocls-chip" style="'+pillStyle('#f59e0b')+'" data-act="auto-classify" data-id="'+it.id+'" title="點一下：依網址重新偵測平台、套用智慧推薦標籤">'+icon('tag')+' 未分類・點一下分類</span>';
 }
 
 function renderConfirm(){
@@ -984,14 +1671,14 @@ function folderNodeHtml(folder,depth){
   var html='<div class="fnode" style="padding-left:'+(depth*14)+'px">'
     + '<div class="frow'+(active?' active':'')+'" draggable="true" data-drag="folder" data-fid="'+folder.id+'" data-drop="folder" data-dropfid="'+folder.id+'" data-act="nav" data-id="'+folder.id+'">'
     +   (subs.length?('<button class="ftoggle" data-act="ftoggle" data-id="'+folder.id+'">'+(expanded?'▾':'▸')+'</button>'):'<span class="ftoggle-ph"></span>')
-    +   '<span class="ficon" style="color:'+cmeta.hex+'">'+(folder.icon||'📁')+'</span>'
+    +   '<span class="ficon" style="color:'+cmeta.hex+'">'+icon(folder.icon||'folder')+'</span>'
     +   '<span class="fname">'+esc(folder.name)+'</span>'
     +   '<span class="fcount">'+(counts[folder.id]||0)+'</span>'
     +   '<span class="fops">'
-    +     '<button class="fop" data-act="folder-move" data-id="'+folder.id+'" title="移動">📤</button>'
-    +     '<button class="fop" data-act="folder-edit" data-id="'+folder.id+'" title="編輯">✏️</button>'
+    +     '<button class="fop" data-act="folder-move" data-id="'+folder.id+'" title="移動">'+icon('move')+'</button>'
+    +     '<button class="fop" data-act="folder-edit" data-id="'+folder.id+'" title="編輯">'+icon('pencil')+'</button>'
     +     '<button class="fop" data-act="folder-add-sub" data-id="'+folder.id+'" title="新增副資料夾">＋</button>'
-    +     '<button class="fop" data-act="folder-del" data-id="'+folder.id+'" title="刪除">🗑️</button>'
+    +     '<button class="fop" data-act="folder-del" data-id="'+folder.id+'" title="刪除">'+icon('trash-2')+'</button>'
     +   '</span>'
     + '</div>';
   if(expanded&&subs.length) html+=subs.map(function(s){ return folderNodeHtml(s,depth+1); }).join('');
@@ -1001,15 +1688,15 @@ function folderNodeHtml(folder,depth){
 function renderSidebar(){
   var counts=folderCounts();
   var html='<div class="side-sec">'
-    + '<div class="navrow'+(S.selectedNav==='all'?' active':'')+'" data-act="nav" data-id="all"><span>✨</span><span>全部收藏</span><span class="cnt">'+S.items.length+'</span></div>'
-    + '<div class="navrow'+(S.selectedNav==='uncategorized'?' active':'')+'" data-drop="folder" data-dropfid="" data-act="nav" data-id="uncategorized"><span>📂</span><span>未分類項目</span><span class="cnt">'+uncategorizedCount()+'</span></div>'
+    + '<div class="navrow'+(S.selectedNav==='all'?' active':'')+'" data-act="nav" data-id="all"><span>'+icon('sparkles')+'</span><span>全部收藏</span><span class="cnt">'+S.items.length+'</span></div>'
+    + '<div class="navrow'+(S.selectedNav==='uncategorized'?' active':'')+'" data-drop="folder" data-dropfid="" data-act="nav" data-id="uncategorized"><span>'+icon('folder')+'</span><span>未分類項目</span><span class="cnt">'+uncategorizedCount()+'</span></div>'
     + '</div>'
     + '<div class="side-sec">'
-    +   '<div class="sec-hd"><span class="toggle" data-act="folders-toggle">📁 收藏集（資料夾）<span class="cnt-b">'+S.folders.length+'</span></span><button type="button" data-act="folder-add-root" title="新增主資料夾">＋</button></div>'
+    +   '<div class="sec-hd"><span class="toggle" data-act="folders-toggle">'+icon('folder')+' 收藏集（資料夾）<span class="cnt-b">'+S.folders.length+'</span></span><button type="button" data-act="folder-add-root" title="新增主資料夾">＋</button></div>'
     +   (S.foldersExpanded===false?'':('<div>'+rootFolders().map(function(f){ return folderNodeHtml(f,0); }).join('')+(!rootFolders().length?'<div class="hint" style="padding:8px 10px">還沒有資料夾，點右上角「＋」新增一個吧</div>':'')+'</div>'))
     + '</div>'
     + '<div class="side-sec">'
-    +   '<div class="sec-hd"><span>🏷️ 標籤篩選<span class="cnt-b">'+allTagsWithCount().length+'</span></span>'+(S.selectedTags.length?('<button type="button" data-act="tags-clear">清除('+S.selectedTags.length+')</button>'):'')+'</div>'
+    +   '<div class="sec-hd"><span>'+icon('tag')+' 標籤篩選<span class="cnt-b">'+allTagsWithCount().length+'</span></span>'+(S.selectedTags.length?('<button type="button" data-act="tags-clear">清除('+S.selectedTags.length+')</button>'):'')+'</div>'
     +   renderTagFilterList()
     + '</div>';
   $('sideBody').innerHTML=html;
@@ -1046,15 +1733,11 @@ function renderTopbar(){
   $('searchClear').hidden=!S.searchQuery;
   renderSearchDrop();
 
-  var plats=allPlatforms();
-  var html='<span class="platpill'+(S.selectedPlatform==='all'?' active':'')+'" data-act="plat-pick" data-id="all">全部平台</span>';
-  plats.forEach(function(p){
-    html+='<span class="platpill'+(S.selectedPlatform===p.id?' active':'')+'" data-act="plat-pick" data-id="'+p.id+'">'+p.emoji+' '+esc(p.name)+'</span>';
-  });
+  var html='<select class="plain" id="platFilterSelect">'+platformFilterOptions(S.selectedPlatform)+'</select>';
   html+='<span class="tb-gap">'
      + '<select class="plain" id="sortSel">'+SORT_MODES.map(function(s){ return '<option value="'+s.id+'"'+(S.settings.sortBy===s.id?' selected':'')+'>'+s.label+'</option>'; }).join('')+'</select>'
      + '<div class="segbtn"><button type="button" data-act="view-set" data-v="grid" class="'+(S.settings.viewMode==='grid'?'on':'')+'">▦</button><button type="button" data-act="view-set" data-v="list" class="'+(S.settings.viewMode==='list'?'on':'')+'">☰</button></div>'
-     + '<button type="button" class="iconbtn'+(S.undoOpen?' active':'')+'" id="undoBtn" title="還原">↩️'+(S.historyStack.length?('<span style="position:absolute;top:-4px;right:-4px;background:var(--br);color:#fff;font-size:9px;border-radius:999px;padding:0 4px;min-width:14px">'+S.historyStack.length+'</span>'):'')+'</button>'
+     + '<button type="button" class="iconbtn'+(S.undoOpen?' active':'')+'" id="undoBtn" title="還原">'+icon('corner-up-left')+(S.historyStack.length?('<span style="position:absolute;top:-4px;right:-4px;background:var(--br);color:#fff;font-size:9px;border-radius:999px;padding:0 4px;min-width:14px">'+S.historyStack.length+'</span>'):'')+'</button>'
      + '</span>';
   $('platRow').innerHTML=html;
   $('platRow').style.position='relative';
@@ -1067,8 +1750,8 @@ function renderUndoDrop(){
   div.id='undoDropRoot';
   div.style.position='absolute'; div.style.right='0'; div.style.top='100%'; div.style.marginTop='6px'; div.style.zIndex='40'; div.style.width='230px';
   div.innerHTML='<div class="dropdown" style="position:static;max-height:none">'
-    + '<div class="ddopt" data-act="undo-last" style="'+(S.historyStack.length?'':'opacity:.4')+'">↩️ 還原上一步'+(S.historyStack.length?('<span class="dsc">'+S.historyStack[S.historyStack.length-1].label+'</span>'):'<span class="dsc">沒有可還原</span>')+'</div>'
-    + '<div class="ddopt" data-act="undo-all" style="color:var(--warn)">🗑️ 還原所有（清空）</div>'
+    + '<div class="ddopt" data-act="undo-last" style="'+(S.historyStack.length?'':'opacity:.4')+'">'+icon('corner-up-left')+' 還原上一步'+(S.historyStack.length?('<span class="dsc">'+S.historyStack[S.historyStack.length-1].label+'</span>'):'<span class="dsc">沒有可還原</span>')+'</div>'
+    + '<div class="ddopt" data-act="undo-all" style="color:var(--warn)">'+icon('trash-2')+' 還原所有（清空）</div>'
     + '</div>';
   $('platRow').appendChild(div);
 }
@@ -1076,7 +1759,7 @@ function renderSearchDrop(){
   var root=$('searchDropRoot'); root.innerHTML='';
   if(S.modeOpen){
     var h='<div class="dropdown">';
-    SEARCH_MODES.forEach(function(m){ h+='<div class="ddopt" data-act="mode-pick" data-id="'+m.id+'">'+(S.searchMode===m.id?'✓ ':'　')+m.label+'</div>'; });
+    SEARCH_MODES.forEach(function(m){ h+='<div class="ddopt" data-act="mode-pick" data-id="'+m.id+'">'+(S.searchMode===m.id?icon('check'):'<span class="icon-ph"></span>')+' '+m.label+'</div>'; });
     h+='</div>'; root.innerHTML=h; return;
   }
   if(S.searchOpen){
@@ -1085,7 +1768,7 @@ function renderSearchDrop(){
     if(!sug.length) h2+='<div class="ddhd">找不到相符的標籤或收藏項目，按 Enter 進行全文搜尋</div>';
     sug.forEach(function(s,i){
       h2+='<div class="ddopt'+(S.activeSug===i?' hi':'')+'" data-act="sug-pick" data-idx="'+i+'">'
-        + (s.type==='item'?'🔖 ':s.type==='hist'?'🕓 ':'# ')+esc(s.label)+'<span class="dsc">'+esc(s.meta)+'</span></div>';
+        + (s.type==='item'?icon('bookmark')+' ':s.type==='hist'?icon('history')+' ':'# ')+esc(s.label)+'<span class="dsc">'+esc(s.meta)+'</span></div>';
     });
     h2+='</div>'; root.innerHTML=h2;
   }
@@ -1101,24 +1784,30 @@ function bannerStyleFor(it){
 function cardHtml(it){
   var p=platformInfo(it.platform);
   var cover=it.coverUrl||(it.platform==='image'&&it.fileData?it.fileData:'');
-  var fc=colorMeta(folderById(it.folderId)?folderById(it.folderId).color:'brown');
+  var folderObj=folderById(it.folderId);
+  var fc=colorMeta(folderObj?folderObj.color:'brown');
   return '<article class="card" draggable="true" data-drag="item" data-iid="'+it.id+'" data-act="open-detail" data-id="'+it.id+'">'
     + '<div class="banner" style="'+(cover?'':bannerStyleFor(it))+'">'
-    +   (cover?'<img src="'+cover+'">':'<div class="bemoji">'+p.emoji+'</div><div class="bsub">'+esc(it.fileName||it.url||'個人靈感收藏')+'</div>')
-    +   '<span class="platbadge">'+p.emoji+' '+esc(p.name)+'</span>'
+    +   (cover?'<img src="'+cover+'">':'<div class="bemoji" style="color:#fff">'+icon(p.icon)+'</div><div class="bsub">'+esc(it.fileName||it.url||'個人靈感收藏')+'</div>')
+    +   '<span class="platbadge" style="color:'+p.hex+'">'+icon(p.icon)+' '+esc(p.name)+'</span>'
     + '</div>'
     + '<div class="body">'
-    +   '<div class="folderline"><span>'+(folderById(it.folderId)?(folderById(it.folderId).icon||'📁'):'📂')+'</span><span class="fb" style="color:'+fc.hex+'">'+esc(breadcrumb(it.folderId))+'</span></div>'
+    +   '<div class="folderline"><span style="color:'+(folderObj?fc.hex:'var(--t5)')+'">'+icon(folderObj?folderObj.icon:'folder')+'</span><span class="fb" style="color:'+fc.hex+'">'+esc(breadcrumb(it.folderId))+'</span></div>'
+    +   (needsAutoClassify(it)?('<div class="autocls">'+(S.bulkSelectMode?('<label class="bulkchk" onclick="event.stopPropagation()"><input type="checkbox" data-act="bulk-toggle" data-id="'+it.id+'"'+(S.bulkSelectedIds.indexOf(it.id)>=0?' checked':'')+'></label>'):'')+autoClassifyChipHtml(it)+'</div>'):'')
     +   '<div class="title">'+esc(it.title)+'</div>'
     +   (it.notes?('<div class="notes">'+esc(it.notes)+'</div>'):'')
     +   '<div class="tagrow">'+(it.tags||[]).slice(0,4).map(function(t){ var st=tagStyle(t); return '<span class="pill" style="'+pillStyle(st.hex)+';padding:2px 8px;font-size:10.5px" data-act="card-tag" data-tag="'+esc(t)+'">#'+esc(t)+'</span>'; }).join('')+'</div>'
-    +   '<div class="meta"><span>加入：'+fmtDT(it.createdAt)+'</span><span>修改：'+fmtDT(it.updatedAt)+'</span></div>'
+    +   '<div class="meta">'
+    +     (it.globalSerial?('<span>'+icon('hash')+' '+esc(it.globalSerial)+(it.platformSerial?(' · '+esc(it.platformSerial)):'')+'</span>'):'')
+    +     '<span>加入：'+fmtDT(it.createdAt)+(it.createdBy?(' · '+esc(it.createdBy)):'')+'</span>'
+    +     (neverEditedSinceCreated(it)?'':('<span>修改：'+fmtDT(it.updatedAt)+(it.updatedBy?(' · '+esc(it.updatedBy)):'')+'</span>'))
+    +   '</div>'
     + '</div>'
     + '<div class="acts" onclick="event.stopPropagation()">'
-    +   (it.url?('<a class="ab" href="'+esc(it.url)+'" target="_blank" rel="noopener" title="開啟連結">🔗</a>'):'')
-    +   '<button type="button" class="ab" data-act="quick-move" data-id="'+it.id+'" title="移動">📤</button>'
-    +   '<button type="button" class="ab" data-act="item-edit" data-id="'+it.id+'" title="編輯">✏️</button>'
-    +   '<button type="button" class="ab" data-act="item-del" data-id="'+it.id+'" title="刪除">🗑️</button>'
+    +   (it.url?('<a class="ab" href="'+esc(it.url)+'" target="_blank" rel="noopener" title="開啟連結">'+icon('external-link')+'</a>'):'')
+    +   '<button type="button" class="ab" data-act="quick-move" data-id="'+it.id+'" title="移動">'+icon('move')+'</button>'
+    +   '<button type="button" class="ab" data-act="item-edit" data-id="'+it.id+'" title="編輯">'+icon('pencil')+'</button>'
+    +   '<button type="button" class="ab" data-act="item-del" data-id="'+it.id+'" title="刪除">'+icon('trash-2')+'</button>'
     + '</div>'
     + '</article>';
 }
@@ -1126,16 +1815,21 @@ function listRowHtml(it){
   var p=platformInfo(it.platform);
   var cover=it.coverUrl||(it.platform==='image'&&it.fileData?it.fileData:'');
   return '<div class="lrow" draggable="true" data-drag="item" data-iid="'+it.id+'" data-act="open-detail" data-id="'+it.id+'">'
-    + '<div class="lthumb" style="'+(cover?'':bannerStyleFor(it))+'">'+(cover?('<img src="'+cover+'">'):p.emoji)+'</div>'
+    + '<div class="lthumb" style="'+(cover?'':bannerStyleFor(it))+(cover?'':';color:#fff')+'">'+(cover?('<img src="'+cover+'">'):icon(p.icon))+'</div>'
     + '<div class="lmain">'
     +   '<div class="t1">'+esc(it.title)+'</div>'
-    +   '<div class="t2">'+p.emoji+' '+esc(p.name)+' · '+esc(breadcrumb(it.folderId))+(it.notes?(' · '+esc(it.notes)):'')+'</div>'
+    +   '<div class="t2"><span style="color:'+p.hex+'">'+icon(p.icon)+'</span> '+esc(p.name)+' · '+esc(breadcrumb(it.folderId))+(it.notes?(' · '+esc(it.notes)):'')+'</div>'
+    +   (needsAutoClassify(it)?('<div class="autocls">'+(S.bulkSelectMode?('<label class="bulkchk" onclick="event.stopPropagation()"><input type="checkbox" data-act="bulk-toggle" data-id="'+it.id+'"'+(S.bulkSelectedIds.indexOf(it.id)>=0?' checked':'')+'></label>'):'')+autoClassifyChipHtml(it)+'</div>'):'')
+    +   '<div class="lmeta">'
+    +     (it.globalSerial?('<span>'+icon('hash')+' '+esc(it.globalSerial)+(it.platformSerial?(' · '+esc(it.platformSerial)):'')+'</span>'):'')
+    +     (neverEditedSinceCreated(it)?('<span>加入：'+fmtDT(it.createdAt)+(it.createdBy?(' · '+esc(it.createdBy)):'')+'</span>'):('<span>修改：'+fmtDT(it.updatedAt)+(it.updatedBy?(' · '+esc(it.updatedBy)):'')+'</span>'))
+    +   '</div>'
     +   '<div class="tagrow">'+(it.tags||[]).slice(0,5).map(function(t){ var st=tagStyle(t); return '<span class="pill" style="'+pillStyle(st.hex)+';padding:2px 8px;font-size:10.5px" data-act="card-tag" data-tag="'+esc(t)+'">#'+esc(t)+'</span>'; }).join('')+'</div>'
     + '</div>'
     + '<div class="lacts" onclick="event.stopPropagation()">'
-    +   '<button type="button" class="ab" data-act="quick-move" data-id="'+it.id+'" title="移動">📤</button>'
-    +   '<button type="button" class="ab" data-act="item-edit" data-id="'+it.id+'" title="編輯">✏️</button>'
-    +   '<button type="button" class="ab" data-act="item-del" data-id="'+it.id+'" title="刪除">🗑️</button>'
+    +   '<button type="button" class="ab" data-act="quick-move" data-id="'+it.id+'" title="移動">'+icon('move')+'</button>'
+    +   '<button type="button" class="ab" data-act="item-edit" data-id="'+it.id+'" title="編輯">'+icon('pencil')+'</button>'
+    +   '<button type="button" class="ab" data-act="item-del" data-id="'+it.id+'" title="刪除">'+icon('trash-2')+'</button>'
     + '</div>'
     + '</div>';
 }
@@ -1151,8 +1845,30 @@ function renderContent(){
     html+='<button type="button" class="clearall" data-act="filter-clear-all">全部清除</button></div>';
   }
 
+  if(S.selectedNav==='uncategorized'){
+    var needList=list.filter(needsAutoClassify);
+    if(needList.length){
+      if(S.bulkSelectMode){
+        var selN=S.bulkSelectedIds.length;
+        var allChecked=needList.every(function(it){ return S.bulkSelectedIds.indexOf(it.id)>=0; });
+        html+='<div class="bulkbar">'
+          +   '<label class="bulkall"><input type="checkbox" data-act="bulk-toggle-all"'+(allChecked?' checked':'')+'> 全選（'+needList.length+' 筆可分類）</label>'
+          +   '<span class="bulkcount">已勾選 '+selN+' 筆</span>'
+          +   '<button type="button" class="btn sm pri" data-act="bulk-classify-selected"'+(selN?'':' disabled')+'>'+icon('tag')+' 自動分類已勾選項目</button>'
+          +   '<button type="button" class="btn sm ghost" data-act="bulk-select-cancel">取消選擇</button>'
+          + '</div>';
+      }else{
+        html+='<div class="bulkbar">'
+          +   '<span>這裡有 '+needList.length+' 筆項目還缺平台或標籤。</span>'
+          +   '<button type="button" class="btn sm pri" data-act="bulk-classify-all">'+icon('tag')+' 一鍵自動分類（'+needList.length+' 筆）</button>'
+          +   '<button type="button" class="btn sm ghost" data-act="bulk-select-start">'+icon('square-check')+' 勾選要分類的項目</button>'
+          + '</div>';
+      }
+    }
+  }
+
   if(!list.length){
-    html+='<div class="empty"><div class="ic">🗂️</div><h3>'+(S.items.length?'找不到符合條件的收藏':'還沒有任何收藏')+'</h3>'
+    html+='<div class="empty"><div class="ic">'+icon('folder-open')+'</div><h3>'+(S.items.length?'找不到符合條件的收藏':'還沒有任何收藏')+'</h3>'
       + '<p>'+(S.items.length?'可以試著切換搜尋關鍵字或清除篩選條件。':'點下面的按鈕，開始收集網頁、圖片或靈感筆記吧！')+'</p>'
       + (S.items.length?'<button type="button" class="btn" data-act="filter-clear-all" style="margin-right:8px">重設篩選</button>':'')
       + '<button type="button" class="btn pri" data-act="add-item">＋ 新增第一筆收藏</button></div>';
@@ -1188,7 +1904,7 @@ function onBodyClick(e){
   if((el=t.closest('[data-act=folder-edit]'))){ e.stopPropagation(); var f1=folderById(el.getAttribute('data-id')); if(f1) openFolderModal('edit',f1.parentId,f1); return; }
   if((el=t.closest('[data-act=folder-del]'))){ e.stopPropagation(); var f2=folderById(el.getAttribute('data-id')); if(f2) deleteFolder(f2); return; }
   if((el=t.closest('[data-act=folder-move]'))){ e.stopPropagation(); openMoveMenu('folder',el.getAttribute('data-id')); return; }
-  if((el=t.closest('[data-act=nav]'))){ S.selectedNav=el.getAttribute('data-id'); S.sidebarOpen=false; applySidebarOpen(); render(); return; }
+  if((el=t.closest('[data-act=nav]'))){ S.selectedNav=el.getAttribute('data-id'); S.bulkSelectMode=false; S.bulkSelectedIds=[]; S.sidebarOpen=false; applySidebarOpen(); render(); return; }
   if((el=t.closest('[data-act=folders-toggle]'))){ S.foldersExpanded = S.foldersExpanded===false?true:false; renderSidebar(); return; }
   if((el=t.closest('[data-act=folder-add-root]'))){ e.stopPropagation(); openFolderModal('create',null,null); return; }
   if((el=t.closest('[data-act=tags-clear]'))){ e.stopPropagation(); S.selectedTags=[]; render(); return; }
@@ -1197,28 +1913,35 @@ function onBodyClick(e){
   if((el=t.closest('[data-act=tags-more]'))){ S.showAllTags=!S.showAllTags; renderSidebar(); return; }
 
   if((el=t.closest('#hamb'))){ S.sidebarOpen=true; applySidebarOpen(); return; }
-  if(t.id==='sideClose'||t.id==='sidebarMask'){ S.sidebarOpen=false; applySidebarOpen(); return; }
+  // 注意：按鈕裡面包了向量圖示（<svg><use>）之後，點在圖示上 e.target 會變成 svg／use 本身，不是按鈕，
+  // 用 t.id===... 直接比對會比對不到，所以這幾個按鈕都要改成 t.closest('#id')，跟其他 data-act 按鈕的寫法一致。
+  if((el=t.closest('#sideClose'))||t.id==='sidebarMask'){ S.sidebarOpen=false; applySidebarOpen(); return; }
 
-  if((el=t.closest('[data-act=plat-pick]'))){ S.selectedPlatform=el.getAttribute('data-id'); render(); return; }
   if((el=t.closest('[data-act=view-set]'))){ S.settings.viewMode=el.getAttribute('data-v'); saveSettings(); render(); return; }
-  if(t.id==='undoBtn'){ e.stopPropagation(); S.undoOpen=!S.undoOpen; renderUndoDrop(); return; }
+  if((el=t.closest('#undoBtn'))){ e.stopPropagation(); S.undoOpen=!S.undoOpen; renderUndoDrop(); return; }
   if((el=t.closest('[data-act=undo-last]'))){ S.undoOpen=false; undoLast(); return; }
   if((el=t.closest('[data-act=undo-all]'))){ S.undoOpen=false; restoreAllConfirm(); return; }
 
-  if(t.id==='searchModeBtn'){ e.stopPropagation(); S.modeOpen=!S.modeOpen; S.searchOpen=false; renderSearchDrop(); return; }
+  if((el=t.closest('#searchModeBtn'))){ e.stopPropagation(); S.modeOpen=!S.modeOpen; S.searchOpen=false; renderSearchDrop(); return; }
   if((el=t.closest('[data-act=mode-pick]'))){ S.searchMode=el.getAttribute('data-id'); S.modeOpen=false; renderTopbar(); $('searchInput').focus(); return; }
-  if(t.id==='searchClear'){ S.searchQuery=''; renderTopbar(); render(); return; }
+  if((el=t.closest('#searchClear'))){ S.searchQuery=''; renderTopbar(); render(); return; }
   if((el=t.closest('[data-act=sug-pick]'))){ var sug=searchSuggestions()[parseInt(el.getAttribute('data-idx'),10)]; applySuggestion(sug); return; }
   if((el=t.closest('[data-act=search-clear]'))){ S.searchQuery=''; render(); return; }
   if((el=t.closest('[data-act=filter-clear-all]'))){ S.selectedTags=[]; S.searchQuery=''; render(); return; }
 
   if((el=t.closest('[data-act=add-item]'))||t.id==='btnAddItem'){ openItemModal(null); return; }
-  if(t.id==='btnSettings'){ S.modal={type:'settings'}; renderModal(); return; }
-  // 注意：卡片／清單列（data-act=open-detail）底下包了 item-edit／item-del／quick-move 這幾個快速按鈕，
+  if((el=t.closest('#btnSettings'))){ S.modal={type:'settings'}; renderModal(); return; }
+  // 注意：卡片／清單列（data-act=open-detail）底下包了 item-edit／item-del／quick-move／auto-classify 這幾個快速按鈕，
   // 一樣要排在 open-detail 前面，不然點按鈕只會打開詳細頁，按鈕本身的動作永遠執行不到。
   if((el=t.closest('[data-act=item-edit]'))){ e.stopPropagation(); var it2=S.items.filter(function(x){return x.id===el.getAttribute('data-id');})[0]; if(it2) openItemModal(it2); return; }
   if((el=t.closest('[data-act=item-del]'))){ e.stopPropagation(); var it3=S.items.filter(function(x){return x.id===el.getAttribute('data-id');})[0]; if(it3) deleteItem(it3); return; }
   if((el=t.closest('[data-act=quick-move]'))){ e.stopPropagation(); openMoveMenu('item',el.getAttribute('data-id')); return; }
+  if((el=t.closest('[data-act=auto-classify]'))){ e.stopPropagation(); autoClassifyItem(el.getAttribute('data-id')); return; }
+  // 「未分類項目」頁的批次自動分類工具列：這幾個按鈕本身不在卡片／清單列裡面，不受上面那條排序規則影響。
+  if((el=t.closest('[data-act=bulk-classify-all]'))){ bulkClassifyAllUncategorized(); return; }
+  if((el=t.closest('[data-act=bulk-select-start]'))){ S.bulkSelectMode=true; S.bulkSelectedIds=[]; render(); return; }
+  if((el=t.closest('[data-act=bulk-select-cancel]'))){ S.bulkSelectMode=false; S.bulkSelectedIds=[]; render(); return; }
+  if((el=t.closest('[data-act=bulk-classify-selected]'))){ bulkClassifySelected(); return; }
   if((el=t.closest('[data-act=open-detail]'))){ var it1=S.items.filter(function(x){return x.id===el.getAttribute('data-id');})[0]; if(it1){ S.modal={type:'detail',item:it1}; renderModal(); } return; }
   if((el=t.closest('[data-act=detail-edit]'))){ var it4=S.items.filter(function(x){return x.id===el.getAttribute('data-id');})[0]; closeModal(); if(it4) openItemModal(it4); return; }
   if((el=t.closest('[data-act=detail-del]'))){ var it5=S.items.filter(function(x){return x.id===el.getAttribute('data-id');})[0]; if(it5) deleteItem(it5); return; }
@@ -1240,11 +1963,18 @@ function onBodyClick(e){
   if((el=t.closest('[data-act=quick-folder-toggle]'))){ S.modal.quickFolder=!S.modal.quickFolder; renderModal(); return; }
   if((el=t.closest('[data-act=quick-folder-go]'))){
     var fname=$('if-newfolder').value.trim();
-    if(fname){ snapshot('建立主目錄「'+fname+'」'); var nf2={id:uid('col'),name:fname,parentId:null,color:'amber',icon:'📁'}; S.folders.push(nf2); saveFolders(); S.modal.folderId=nf2.id; S.modal.newFolderName=''; }
+    if(fname){ snapshot('建立主目錄「'+fname+'」'); var nf2={id:uid('col'),name:fname,parentId:null,color:'amber',icon:'folder'}; S.folders.push(nf2); saveFolders(); S.modal.folderId=nf2.id; S.modal.newFolderName=''; }
     S.modal.quickFolder=false; renderModal(); return;
   }
   if((el=t.closest('[data-act=tag-add]'))){ addTagFromInput(); return; }
-  if((el=t.closest('[data-act=tag-del]'))){ e.stopPropagation(); var td=el.getAttribute('data-tag'); S.modal.tags=S.modal.tags.filter(function(x){return x!==td;}); renderTagEditBox(); return; }
+  if((el=t.closest('[data-act=tag-del]'))){ e.stopPropagation(); var td=el.getAttribute('data-tag'); S.modal.tags=S.modal.tags.filter(function(x){return x!==td;}); renderTagEditBox(); refreshTagSuggestBox(); return; }
+  if((el=t.closest('[data-act=apply-suggest-tag]'))){
+    var stag=el.getAttribute('data-tag'), scolor=el.getAttribute('data-color');
+    if(S.modal.tags.indexOf(stag)<0) S.modal.tags.push(stag);
+    if(!S.tagColors[stag]){ S.tagColors[stag]=scolor; saveTagColors(); }
+    renderTagEditBox(); refreshTagSuggestBox();
+    return;
+  }
   if((el=t.closest('[data-act=tag-cycle]'))){ var tc=el.getAttribute('data-tag'); var cur=tagStyle(tc); var idx=COLORS.map(function(c){return c.id;}).indexOf(cur.id); var next=COLORS[(idx+1)%COLORS.length]; S.tagColors[tc]=next.id; saveTagColors(); renderTagEditBox(); return; }
 
   if((el=t.closest('[data-act=move-pick]'))){
@@ -1253,11 +1983,13 @@ function onBodyClick(e){
     closeModal(); return;
   }
 
-  if((el=t.closest('[data-act=export-go]'))){ exportData(); return; }
+  if((el=t.closest('[data-act=save-username]'))){ var unv=($('settingsUserName')||{}).value||''; S.settings.userName=unv.trim(); if(saveSettings()) toast('已儲存使用者名稱'); return; }
+  if((el=t.closest('[data-act=export-go]'))){ exportData(($('export-fmt-select')||{}).value||'json'); return; }
   if((el=t.closest('[data-act=import-trigger]'))){ $('importFileInput').click(); return; }
   if((el=t.closest('[data-act=import-go]'))){ confirmImport(el.getAttribute('data-mode')); return; }
   if((el=t.closest('[data-act=del-plat]'))){ deleteCustomPlatform(el.getAttribute('data-id')); return; }
   if((el=t.closest('[data-act=reset-all]'))){ restoreAllConfirm(); return; }
+  if((el=t.closest('[data-act=open-changelog]'))){ S.modal={type:'changelog'}; renderModal(); return; }
 
   // 點擊外部關閉搜尋/模式/還原下拉
   if(!t.closest('#searchBox')){ if(S.searchOpen||S.modeOpen){ S.searchOpen=false; S.modeOpen=false; renderSearchDrop(); } }
@@ -1272,6 +2004,7 @@ function addTagFromInput(){
   input.value='';
   S.modal.tagInput='';
   renderTagEditBox();
+  refreshTagSuggestBox();
 }
 function renderTagEditBox(){ var box=$('if-tagedit'); if(box) box.innerHTML=renderTagEdit(S.modal.tags); }
 
@@ -1299,9 +2032,9 @@ function onBodyInput(e){
   if(t.id==='searchInput'){ S.searchQuery=t.value; S.activeSug=-1; S.searchOpen=true; S.modeOpen=false; $('searchClear').hidden=!t.value; renderSearchDrop(); return; }
   if(t.id==='tagFilterInput'){ S.tagFilterQuery=t.value; var pos=t.selectionStart; var wrap=t.parentElement; renderSidebarTagsOnly(); var again=$('tagFilterInput'); if(again){ again.focus(); try{ again.setSelectionRange(pos,pos); }catch(_){} } return; }
   if(t.id==='ff-name'){ S.modal.name=t.value; var pv=$('ff-prevname'); if(pv) pv.textContent=t.value||'資料夾預覽名稱'; return; }
-  if(t.id==='if-title'){ S.modal.title=t.value; return; }
-  if(t.id==='if-url'){ S.modal.url=t.value; var dp=detectPlatform(t.value); if(dp) S.modal.platform=dp; return; }
-  if(t.id==='if-notes'){ S.modal.notes=t.value; return; }
+  if(t.id==='if-title'){ S.modal.title=t.value; refreshTagSuggestBox(); return; }
+  if(t.id==='if-url'){ S.modal.url=t.value; var dp=detectPlatform(t.value); if(dp){ S.modal.platform=dp; var selp=$('if-plat'); if(selp) selp.value=dp; } refreshTagSuggestBox(); return; }
+  if(t.id==='if-notes'){ S.modal.notes=t.value; refreshTagSuggestBox(); return; }
   if(t.id==='if-tagin'){ S.modal.tagInput=t.value; return; }
   if(t.id==='if-newplat'){ S.modal.newPlatName=t.value; return; }
   if(t.id==='if-newfolder'){ S.modal.newFolderName=t.value; return; }
@@ -1330,7 +2063,22 @@ function renderSidebarTagsOnly(){
 function onBodyChange(e){
   var t=e.target;
   if(t.id==='sortSel'){ S.settings.sortBy=t.value; saveSettings(); render(); return; }
+  if(t.id==='platFilterSelect'){ S.selectedPlatform=t.value; render(); return; }
   if(t.id==='if-folder'){ S.modal.folderId=t.value; return; }
+  if(t.id==='if-plat'){ S.modal.platform=t.value; refreshTagSuggestBox(); return; }
+  if(t.id==='ff-parent'){ S.modal.parentId=t.value||null; renderModal(); return; }
+  if(t.getAttribute&&t.getAttribute('data-act')==='bulk-toggle'){
+    var bid=t.getAttribute('data-id'), bidx=S.bulkSelectedIds.indexOf(bid);
+    if(t.checked&&bidx<0) S.bulkSelectedIds.push(bid);
+    else if(!t.checked&&bidx>=0) S.bulkSelectedIds.splice(bidx,1);
+    render();
+    return;
+  }
+  if(t.getAttribute&&t.getAttribute('data-act')==='bulk-toggle-all'){
+    S.bulkSelectedIds=t.checked?uncategorizedClassifiableList().map(function(it){ return it.id; }):[];
+    render();
+    return;
+  }
 }
 function onBodyKeydown(e){
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey){
@@ -1340,15 +2088,18 @@ function onBodyKeydown(e){
   if(e.target&&e.target.id==='searchInput'){
     var sug=searchSuggestions();
     if(e.key==='Escape'){ S.searchOpen=false; S.activeSug=-1; renderSearchDrop(); return; }
-    if(!sug.length) return;
-    if(e.key==='ArrowDown'){ e.preventDefault(); S.activeSug=(S.activeSug+1)%sug.length; renderSearchDrop(); return; }
-    if(e.key==='ArrowUp'){ e.preventDefault(); S.activeSug=S.activeSug<=0?sug.length-1:S.activeSug-1; renderSearchDrop(); return; }
+    // 注意：Enter／Escape 一定要放在「沒有下拉建議就提早 return」這行的前面——
+    // 不然遇到查詢字串沒有任何建議可顯示的情況（例如直接輸入流水號或建立者姓名查詢，不會比對到標籤或最近搜尋），
+    // 按 Enter 會因為 sug.length===0 被提早擋掉、整個搜尋永遠送不出去。
     if(e.key==='Enter'){
       e.preventDefault();
       if(S.activeSug>=0&&sug[S.activeSug]) applySuggestion(sug[S.activeSug]);
       else { recordSearch(S.searchQuery); S.searchOpen=false; render(); }
       return;
     }
+    if(!sug.length) return;
+    if(e.key==='ArrowDown'){ e.preventDefault(); S.activeSug=(S.activeSug+1)%sug.length; renderSearchDrop(); return; }
+    if(e.key==='ArrowUp'){ e.preventDefault(); S.activeSug=S.activeSug<=0?sug.length-1:S.activeSug-1; renderSearchDrop(); return; }
   }
   if(e.target&&e.target.id==='if-tagin'&&(e.key==='Enter'||e.key===',')){ e.preventDefault(); addTagFromInput(); }
   if(e.target&&e.target.id==='if-newplat'&&e.key==='Enter'){ e.preventDefault(); var pv=$('if-newplat').value; var npid=addCustomPlatform(pv,'🔗'); if(npid){ S.modal.platform=npid; S.modal.addingPlatform=false; } renderModal(); }
@@ -1413,9 +2164,10 @@ function handleIncomingShare(){
   data.title=fallbackTitle(Object.assign({},data,{_fileName:''}));
   var now=new Date().toISOString();
   snapshot('從分享新增「'+data.title+'」');
-  S.items.unshift(Object.assign({id:uid('item')},data,{createdAt:now,updatedAt:now}));
-  saveItems();
-  toast('📥 已從分享新增收藏：'+data.title);
+  var shareRec=Object.assign({id:uid('item')},data,{createdAt:now,updatedAt:now});
+  stampNewItem(shareRec);
+  S.items.unshift(shareRec);
+  if(saveItems()) toast('已從分享新增收藏：'+data.title);
   history.replaceState(null,'',location.pathname+location.hash);
 }
 
@@ -1438,7 +2190,12 @@ function init(){
 }
 
 // 給測試或除錯用（不影響正常使用）
-window.SDA_COLLECT = { S:S, LS:LS, COLORS:COLORS, PLATFORMS:PLATFORMS, detectPlatform:detectPlatform, render:render, handleIncomingShare:handleIncomingShare };
+window.SDA_COLLECT = { S:S, LS:LS, COLORS:COLORS, PLATFORMS:PLATFORMS, detectPlatform:detectPlatform, render:render, handleIncomingShare:handleIncomingShare,
+  APP_VERSION:APP_VERSION, CHANGELOG:CHANGELOG, parseCSVText:parseCSVText, csvRowsToPayload:csvRowsToPayload, exportData:exportData,
+  buildFolderSelectOptions:buildFolderSelectOptions, resolveFolderPathId:resolveFolderPathId, resolvePlatformIdByName:resolvePlatformIdByName,
+  nextSerial:nextSerial, platformPrefix:platformPrefix, backfillMissingSerials:backfillMissingSerials, resyncSerialCounters:resyncSerialCounters,
+  suggestTagsFor:suggestTagsFor, TAG_SUGGEST_RULES:TAG_SUGGEST_RULES, openItemModal:openItemModal, renderModal:renderModal, confirmImport:confirmImport,
+  needsAutoClassify:needsAutoClassify, autoClassifyItem:autoClassifyItem };
 
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
 else init();
