@@ -4401,7 +4401,11 @@ async function handleCalnoteWeb(request, env) {
   if (!kv) return friendly('伺服器目前沒有連接資料庫，請稍後再試。');
   let userId;
   try { userId = await kv.get('line:codesync:' + code); } catch (e) { userId = null; }
-  if (!userId) return friendly('這組同步碼尚未連結 LINE 身分，請依序完成以下兩步驟：\n\n1. 先至「☁️ 雲端同步」設定您的雲端同步碼。\n2. 將這組同步碼「' + code + '」傳送給 LINE 機器人進行綁定。\n3. （只需綁定一次，完成後網頁版時光筆記即可正常使用）');
+  // 修正：原本這裡只把「code」本身放進引號裡，使用者會照著字面複製貼上，傳出去的就是
+  // 光禿禿的同步碼，沒有「同步碼」這個指令字——跟 LINE 那邊 syncCodeMatch 要求的
+  // 「同步碼 XXXX」格式對不起來，機器人收到會看不懂。這裡改成跟程式裡其他地方（例如
+  // unbound、faq_synccode 等訊息）同一個寫法：引號裡放「完整指令」，複製貼上就能動。
+  if (!userId) return friendly('這組同步碼尚未連結 LINE 身分，請依序完成以下兩步驟：\n\n1. 先至「☁️ 雲端同步」設定您的雲端同步碼。\n2. 將「同步碼 ' + code + '」這段文字傳送給 LINE 機器人進行綁定。\n3. （只需綁定一次，完成後網頁版時光筆記即可正常使用）');
   let res;
   try {
     const controller = new AbortController();
