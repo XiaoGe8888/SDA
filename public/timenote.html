@@ -171,6 +171,32 @@ a{color:var(--br)}
 .weekdaybtn{flex:1;min-width:40px;border:1px solid var(--bdr);background:#fff;color:var(--t);border-radius:10px;padding:9px 0;font-size:13.5px;font-weight:700}
 .weekdaybtn.active{background:var(--amb);border-color:var(--amb);color:#fff}
 .cdhint{font-size:11.5px;color:var(--t5);margin:-3px 0 11px}
+
+/* ===== 行事曆 原生卡片畫面：跟倒數日同一套「精選卡片＋完整清單」版式，獨立用 e 開頭
+   的class名稱（跟 t=待辦／n=記事／cd=倒數日 是同一種命名習慣），避免跟倒數日的 cd* 搞混。 */
+.ehero{background:linear-gradient(180deg,#fffaf0,var(--sur) 65%);border:1px solid var(--amb);border-radius:18px;padding:20px 18px}
+.ehero-label{font-size:12px;font-weight:800;color:var(--br);margin-bottom:6px}
+.ehero-title{font-size:18px;font-weight:800;color:var(--bd);margin-bottom:10px;word-break:break-word}
+.ehero-days{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.ehero-num{font-family:"Noto Serif TC",serif;font-size:44px;font-weight:900;color:var(--br);line-height:1}
+.ehero-unit{font-size:15px;font-weight:800;color:var(--br)}
+.ehero-sub{font-size:13px;color:var(--t5)}
+.ehero-note{font-size:12.5px;color:var(--t5);margin-top:6px}
+
+.ebadges{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.ebadge{font-size:11px;font-weight:700;border-radius:999px;padding:3px 10px;border:1px solid var(--bdr);color:var(--t5);white-space:nowrap}
+.ebadge-urgent{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+.ebadge-status{background:var(--crm);color:var(--note);border-color:#f0dfc4}
+.ebadge-location{background:#eff6ff;color:#1e40af;border-color:#dbeafe}
+
+.elist{background:var(--sur);border:1px solid var(--bdr);border-radius:16px;padding:6px 14px}
+.erow{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #f1ece5}
+.erow:first-of-type{border-top:none}
+.emain{flex:1;min-width:0}
+.erow-title{font-size:14.5px;font-weight:700;word-break:break-word}
+.erow-sub{font-size:12px;color:var(--t5);margin-top:3px}
+.ebtn{flex:0 0 auto;border:1px solid var(--bdr);background:var(--sur);color:var(--t);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;white-space:nowrap;min-height:38px}
+.ebtn:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -191,7 +217,7 @@ a{color:var(--br)}
 // 畫成原生卡片（大勾選框、今日必辦／有空再做分組、置頂筆記等）。其餘3個分頁完全不受影響。
 var MODULES = [
   { id:'todo',      label:'📝 待辦',   menu:'待辦選單',     placeholder:'例如：待辦 2026-12-25 14:00 買聖誕禮物 / 查詢待辦', native:'todo' },
-  { id:'event',     label:'📅 行事曆', menu:'行事曆選單',   placeholder:'例如：2026-12-25 14:00 公司尾牙 / 本週行程' },
+  { id:'event',     label:'📅 行事曆', menu:'行事曆選單',   placeholder:'例如：2026-12-25 14:00 公司尾牙 / 本週行程', native:'event' },
   { id:'note',      label:'🗒️ 記事',  menu:'記事選單',     placeholder:'例如：記事 密碼忘記找IT部 / 查詢記事', native:'note' },
   { id:'countdown', label:'⏳ 倒數日', menu:'倒數日選單',   placeholder:'例如：倒數日 2027-02-14 情人節 / 查詢倒數日', native:'countdown' },
   { id:'datecalc',  label:'🧮 日期計算', menu:'日期計算選單', placeholder:'例如：計算 2026-01-01 到 2026-12-31 中間幾天' },
@@ -372,6 +398,7 @@ function loadNativeList(tabId){
     }
     if (mod.native === 'todo') renderTodoNative(tabId, result.items || []);
     else if (mod.native === 'note') renderNoteNative(tabId, result.items || []);
+    else if (mod.native === 'event') renderEventNative(tabId, result.items || []);
     else renderCountdownNative(tabId, result.items || []);
   });
 }
@@ -552,6 +579,205 @@ function toggleTodoAddForm(tabId){
   host.appendChild(titleInput);
   host.appendChild(row);
   host.appendChild(submitBtn);
+  titleInput.focus();
+}
+
+// ----- 行事曆：自動精選最近一筆、下面接完整清單、＋新增表單（標題＋日期＋時間）-----
+// 跟記事／倒數日不一樣的地方：行事曆的「建立」指令本身沒有固定字首（就是裸的
+// 「YYYY-MM-DD HH:MM 標題」），地點／備註／緊急 三個欄位目前都只有「事後設定」指令
+// （沒有「建立時一次設定好」的語法），所以新增表單刻意只放標題＋日期＋時間——這三個
+// 欄位之外的進階設定，比照既有習慣繼續用下面的聊天輸入框打指令（跟其他模組「進階操作」
+// 是同一顆輸入框，不用另外做）。
+function renderEventNative(tabId, items){
+  var wrap = $('native-' + tabId);
+  wrap.innerHTML = '';
+
+  var bar = document.createElement('div');
+  bar.className = 'addbar';
+  var addBtn = document.createElement('button');
+  addBtn.className = 'addbtn';
+  addBtn.textContent = '＋ 新增行程';
+  addBtn.addEventListener('click', function(){ toggleEventAddForm(tabId); });
+  bar.appendChild(addBtn);
+  wrap.appendChild(bar);
+
+  var formHost = document.createElement('div');
+  formHost.id = 'evtAddForm-' + tabId;
+  formHost.hidden = true;
+  wrap.appendChild(formHost);
+
+  if (!items.length) {
+    var empty = document.createElement('div');
+    empty.className = 'elist';
+    var e2 = document.createElement('div');
+    e2.className = 'tempty';
+    e2.textContent = '目前沒有任何未來的行程，點上面「＋ 新增行程」開始使用吧！';
+    empty.appendChild(e2);
+    wrap.appendChild(empty);
+    return;
+  }
+
+  // items 已經由伺服器 buildWebCards('event') 依時間由近到遠排序，第一筆就是精選卡片，
+  // 這裡不用再排序一次（跟倒數日同一套「伺服器決定順序，畫面端只是取用」原則）。
+  wrap.appendChild(buildEventHero(items[0]));
+
+  var list = document.createElement('div');
+  list.className = 'elist';
+  items.forEach(function(item){ list.appendChild(buildEventRow(item, tabId)); });
+  wrap.appendChild(list);
+}
+
+// 日期＋時間的顯示文字，例如「12/25（五）14:00」。一律用台灣時區顯示，跟伺服器端
+// 「所有日期都當作台灣時間」的原則一致（參見 fmtDueLabel 的同樣寫法）。
+function fmtEventDateTime(item){
+  if (item.startAtMs == null) return '(未設定時間)';
+  try {
+    var opts = { timeZone: 'Asia/Taipei', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short' };
+    var parts = new Intl.DateTimeFormat('zh-TW', opts).formatToParts(new Date(item.startAtMs));
+    var get = function(t){ var p = parts.filter(function(x){ return x.type === t; })[0]; return p ? p.value : ''; };
+    return get('month') + '/' + get('day') + '（' + get('weekday').replace('週', '') + '）' + get('hour') + ':' + get('minute');
+  } catch (e) { return ''; }
+}
+
+function appendEventBadges(container, item){
+  if (item.urgent) {
+    var b1 = document.createElement('span');
+    b1.className = 'ebadge ebadge-urgent';
+    b1.textContent = '❗ 緊急';
+    container.appendChild(b1);
+  }
+  if (item.status) {
+    var b2 = document.createElement('span');
+    b2.className = 'ebadge ebadge-status';
+    b2.textContent = item.status;
+    container.appendChild(b2);
+  }
+  if (item.location) {
+    var b3 = document.createElement('span');
+    b3.className = 'ebadge ebadge-location';
+    b3.textContent = '📍 ' + item.location;
+    container.appendChild(b3);
+  }
+}
+
+function buildEventHero(item){
+  var card = document.createElement('div');
+  card.className = 'ehero';
+
+  var label = document.createElement('div');
+  label.className = 'ehero-label';
+  label.textContent = '📅 最近的行程';
+  card.appendChild(label);
+
+  var title = document.createElement('div');
+  title.className = 'ehero-title';
+  title.textContent = item.title || '(無標題)';
+  card.appendChild(title);
+
+  if (item.days != null) {
+    var days = document.createElement('div');
+    days.className = 'ehero-days';
+    var num = document.createElement('span');
+    num.className = 'ehero-num';
+    num.textContent = item.days;
+    var unit = document.createElement('span');
+    unit.className = 'ehero-unit';
+    unit.textContent = '天後';
+    days.appendChild(num);
+    days.appendChild(unit);
+    card.appendChild(days);
+  }
+
+  var sub = document.createElement('div');
+  sub.className = 'ehero-sub';
+  sub.textContent = fmtEventDateTime(item);
+  card.appendChild(sub);
+
+  if (item.note) {
+    var noteEl = document.createElement('div');
+    noteEl.className = 'ehero-note';
+    noteEl.textContent = '備註：' + item.note;
+    card.appendChild(noteEl);
+  }
+
+  var badges = document.createElement('div');
+  badges.className = 'ebadges';
+  appendEventBadges(badges, item);
+  if (badges.childNodes.length) card.appendChild(badges);
+
+  return card;
+}
+
+function buildEventRow(item, tabId){
+  var row = document.createElement('div');
+  row.className = 'erow';
+
+  var main = document.createElement('div');
+  main.className = 'emain';
+  var title = document.createElement('div');
+  title.className = 'erow-title';
+  title.textContent = item.title || '(無標題)';
+  main.appendChild(title);
+  var sub = document.createElement('div');
+  sub.className = 'erow-sub';
+  sub.textContent = fmtEventDateTime(item);
+  main.appendChild(sub);
+  var badges = document.createElement('div');
+  badges.className = 'ebadges';
+  appendEventBadges(badges, item);
+  if (badges.childNodes.length) main.appendChild(badges);
+
+  var doneBtn = document.createElement('button');
+  doneBtn.className = 'ebtn';
+  doneBtn.textContent = '✓ 完成';
+  doneBtn.addEventListener('click', function(){
+    if (doneBtn.disabled) return;
+    doneBtn.disabled = true;
+    sendCommand(tabId, '完成行程 #' + item.id);
+  });
+
+  row.appendChild(main);
+  row.appendChild(doneBtn);
+  return row;
+}
+
+function toggleEventAddForm(tabId){
+  var host = $('evtAddForm-' + tabId);
+  if (!host.hidden) { host.hidden = true; host.innerHTML = ''; return; }
+  host.hidden = false;
+  host.innerHTML = '';
+  host.className = 'addform';
+
+  var titleInput = document.createElement('input');
+  titleInput.type = 'text';
+  titleInput.className = 'addinput';
+  titleInput.placeholder = '輸入行程名稱…例如：公司尾牙、牙醫回診';
+  host.appendChild(titleInput);
+
+  var dateInput = document.createElement('input');
+  dateInput.type = 'date';
+  dateInput.className = 'addinput';
+  host.appendChild(dateInput);
+
+  var timeInput = document.createElement('input');
+  timeInput.type = 'time';
+  timeInput.className = 'addinput';
+  host.appendChild(timeInput);
+
+  var submitBtn = document.createElement('button');
+  submitBtn.className = 'addsubmit';
+  submitBtn.textContent = '新增';
+  submitBtn.addEventListener('click', function(){
+    var title = titleInput.value.trim();
+    if (!title) { titleInput.focus(); return; }
+    if (!dateInput.value) { dateInput.focus(); return; }
+    if (!timeInput.value) { timeInput.focus(); return; }
+    var cmd = dateInput.value + ' ' + timeInput.value + ' ' + title;
+    submitBtn.disabled = true;
+    sendCommand(tabId, cmd).then(function(){ host.hidden = true; host.innerHTML = ''; }, function(){ submitBtn.disabled = false; });
+  });
+  host.appendChild(submitBtn);
+
   titleInput.focus();
 }
 
