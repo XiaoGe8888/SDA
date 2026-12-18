@@ -923,7 +923,11 @@ function cdDateSubLabel(item){
     var yearPart = item.lunarRefYear ? (item.lunarRefYear + '年・') : (item.lunarYearGanzhi ? (item.lunarYearGanzhi + '年・') : '');
     return yearPart + '農曆' + (item.lunarLeap ? '閏' : '') + fmtLunarMonthJs(item.lunarM) + fmtLunarDayJs(item.lunarD);
   }
-  return item.y + '-' + String(item.m).padStart(2, '0') + '-' + String(item.d).padStart(2, '0');
+  // 這次改動：原本是「2027-01-01」純數字格式，跟其他4種型態（每日/每週/每月/農曆）都已經是
+  // 中文文字不一致，改成「2027年1月1日（五）」——星期幾用時區無關的UTC計算（純粹拿y/m/d
+  // 這三個數字算星期幾，不經過瀏覽器本地時區，避免使用者所在時區不是台灣時算出不同的星期）。
+  var wd = CD_WEEKDAY_CHAR[new Date(Date.UTC(item.y, item.m - 1, item.d)).getUTCDay()];
+  return item.y + '年' + item.m + '月' + item.d + '日（' + wd + '）';
 }
 
 // 第幾季的中文數字，給下面「📊 第X季」標籤用——跟伺服器端 QUARTER_CN 是獨立前端複本，
@@ -1099,7 +1103,10 @@ function toggleCountdownAddForm(tabId){
   var typeBar = document.createElement('div');
   typeBar.className = 'cdtypebar';
   var typeBtns = {};
-  [['solar', '📅 國曆'], ['lunar', '🌙 農曆'], ['weekly', '🔁 每週'], ['daily', '☀️ 每日'], ['monthly', '📆 每月']].forEach(function(pair){
+  // 這次調整：型態按鈕順序改成「特定日期類」（國曆／農曆）分一組在前面，
+  // 「週期提醒類」（每日／每週／每月，依頻率由短到長排）分一組在後面，
+  // 不是原本單純照新增功能的時間先後排列。
+  [['solar', '📅 國曆'], ['lunar', '🌙 農曆'], ['daily', '☀️ 每日'], ['weekly', '🔁 每週'], ['monthly', '📆 每月']].forEach(function(pair){
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'cdtypebtn' + (pair[0] === 'solar' ? ' active' : '');

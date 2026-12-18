@@ -4490,8 +4490,13 @@ async function handleCalnoteWeb(request, env) {
   // 這次新增：webList——給網頁版「待做清單」「重要筆記」兩個分頁用的「直接要結構化卡片
   // 資料」模式，不是文字指令。只收白名單內的值，其餘一律當作沒帶這個參數，原本文字指令
   // 那條路完全不變。
-  // 這次新增：白名單加上 'countdown'（給網頁版「倒數日」分頁用）。
-  const WEB_LIST_KINDS = { todo: 'todo_cards', note: 'note_cards', countdown: 'countdown_cards' };
+  // 這次新增：白名單加上 'event'（給網頁版「行事曆」分頁用）。
+  // 錯誤修正：這份白名單跟 calnote _worker.js 的 handleInternalDispatch 裡面那份是
+  // 兩支不同檔案裡各自獨立的複本（這支橋接 Worker 不會 import calnote 的程式），
+  // 新增 webList 種類時兩邊都要改——先前只改了 calnote 那邊，這份忘記同步更新，
+  // 導致「行事曆」分頁的 webList 請求在這一關就被當成空值擋下來，從未真正送到
+  // calnote 那邊，網頁上會看到「請輸入或選擇一個指令」而不是行程清單。
+  const WEB_LIST_KINDS = { todo: 'todo_cards', note: 'note_cards', countdown: 'countdown_cards', event: 'event_cards' };
   const webList = (body && Object.prototype.hasOwnProperty.call(WEB_LIST_KINDS, body.webList)) ? body.webList : '';
   const friendly = (t) => withCORS(json({ ok: false, reply: [{ type: 'text', text: t }] }));
   if (!code) return friendly('缺少同步碼，請先到「雲端同步」設定好同步碼再使用時光筆記。');
