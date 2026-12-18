@@ -78,6 +78,93 @@ a{color:var(--br)}
 .loading{display:flex;align-items:center;gap:8px;color:var(--t5);font-size:12.5px;padding:8px 2px}
 .spin{width:13px;height:13px;border-radius:50%;border:2px solid var(--bdr);border-top-color:var(--br);animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+
+/* ===== 待辦／記事 原生卡片畫面（取代選單泡泡，給「待做清單」「重要筆記」兩個分頁用）=====
+   行事曆／倒數日／日期計算 3個分頁完全不受影響，還是用上面原本的 fx-* 泡泡渲染。 */
+.native-wrap{display:flex;flex-direction:column;gap:12px}
+.addbar{display:flex;gap:8px;flex-wrap:wrap}
+.addbtn{flex:1;min-width:150px;background:var(--br);color:#fff;border:none;border-radius:12px;padding:12px 16px;font-weight:800;font-size:14.5px;min-height:46px}
+.giantbtn{border:1px solid var(--bdr);background:var(--sur);color:var(--t5);border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700;white-space:nowrap}
+.giantbtn.on{background:var(--amb);color:#fff;border-color:var(--amb)}
+
+.tgroup{background:var(--sur);border:1px solid var(--bdr);border-radius:16px;padding:14px}
+.tgroup-head{font-weight:800;font-size:15px;color:var(--bd);padding:2px 2px 10px}
+.tempty{color:var(--t5);font-size:13px;padding:6px 2px 2px}
+
+.trow{display:flex;align-items:center;gap:12px;padding:11px 2px;border-top:1px solid #f1ece5}
+.trow:first-of-type{border-top:none}
+.trow.done .ttitle{color:var(--t5);text-decoration:line-through}
+.tcheck{flex:0 0 auto;width:30px;height:30px;border-radius:9px;border:2px solid var(--amb);background:var(--sur);color:#fff;font-size:17px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;transition:transform .08s}
+.tcheck:active{transform:scale(.9)}
+.tcheck:disabled{opacity:.5}
+.trow.done .tcheck{background:var(--amb)}
+.tmain{flex:1;min-width:0}
+.ttitle{font-size:15px;font-weight:700;word-break:break-word}
+.ttags{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+.tag{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;border:1px solid var(--bdr);color:var(--t5);white-space:nowrap}
+.tag-daily{background:var(--crm);color:var(--note);border-color:#f0dfc4}
+
+/* 超大防誤觸方塊：checkbox／整行間距放大，給長輩或手不方便點準的人用，狀態存在這台裝置的localStorage */
+.native-wrap.giant .tcheck{width:46px;height:46px;font-size:23px;border-radius:12px}
+.native-wrap.giant .trow{padding:18px 2px;gap:14px}
+.native-wrap.giant .ttitle{font-size:17px}
+
+.ncard{background:var(--sur);border:1px solid var(--bdr);border-radius:16px;padding:14px}
+.ncard.pinned{border-color:var(--amb);background:linear-gradient(180deg,#fffaf0,var(--sur) 70%)}
+.nbadge{display:inline-block;font-size:11.5px;font-weight:800;color:var(--note);background:var(--note-bg);border:1px solid var(--note-bdr);border-radius:999px;padding:3px 10px;margin-bottom:9px}
+.ncontent{font-size:14.5px;white-space:pre-wrap;word-break:break-word;line-height:1.65}
+.nactions{display:flex;gap:8px;margin-top:12px}
+.nbtn{flex:1;border:1px solid var(--bdr);background:var(--sur);color:var(--t);border-radius:10px;padding:10px;font-size:13px;font-weight:700;min-height:40px}
+.nbtn-copy{border-color:var(--br);color:var(--br)}
+.nbtn-copy.done{border-color:var(--ok);color:var(--ok)}
+
+.addform{background:var(--crm);border:1px solid var(--bdr);border-radius:14px;padding:12px}
+.addinput,.addtextarea{width:100%;border:1px solid var(--bdr);border-radius:11px;padding:10px 12px;font-size:14.5px;margin-bottom:9px;resize:vertical;background:#fff}
+.addrow2{display:flex;gap:16px;margin-bottom:11px;flex-wrap:wrap}
+.addcheck{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600}
+.addcheck input{width:17px;height:17px}
+.addsubmit{width:100%;background:var(--bd);color:#fff;border:none;border-radius:11px;padding:11px;font-weight:800;font-size:14.5px;min-height:44px}
+.addsubmit:disabled{opacity:.6}
+
+/* ===== 倒數日 原生卡片畫面：沿用跟待辦/記事同一套米白／棕色風格（使用者明確選擇不要
+   參考圖那種深色星空風），精選卡片用「伺服器已排序好的第一筆（最接近的）」，不在網頁端
+   重新排序一次。行事曆／日期計算 2個分頁完全不受影響，還是用上面原本的 fx-* 泡泡渲染。 */
+.cdhero{background:linear-gradient(180deg,#fffaf0,var(--sur) 65%);border:1px solid var(--amb);border-radius:18px;padding:20px 18px}
+.cdhero-label{font-size:12px;font-weight:800;color:var(--br);margin-bottom:6px}
+.cdhero-title{font-size:18px;font-weight:800;color:var(--bd);margin-bottom:10px;word-break:break-word}
+.cdhero-days{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.cdhero-num{font-family:"Noto Serif TC",serif;font-size:44px;font-weight:900;color:var(--br);line-height:1}
+.cdhero-unit{font-size:15px;font-weight:800;color:var(--br)}
+.cdhero-sub{font-size:13px;color:var(--t5)}
+
+.cdbadges{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.cdbadge{font-size:11px;font-weight:700;border-radius:999px;padding:3px 10px;border:1px solid var(--bdr);color:var(--t5);white-space:nowrap}
+.cdbadge-lunar{background:#fef3f0;color:#9a3412;border-color:#fdd8c8}
+.cdbadge-weekly{background:#eef2ff;color:#3730a3;border-color:#dde3fb}
+.cdbadge-yearly{background:var(--crm);color:var(--note);border-color:#f0dfc4}
+
+.cdlist{background:var(--sur);border:1px solid var(--bdr);border-radius:16px;padding:6px 14px}
+.cdrow{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #f1ece5}
+.cdrow:first-of-type{border-top:none}
+.cdmain{flex:1;min-width:0}
+.cdrow-title{font-size:14.5px;font-weight:700;word-break:break-word}
+.cdrow-sub{font-size:12px;color:var(--t5);margin-top:3px}
+.cdrow-days{flex:0 0 auto;text-align:right}
+.cdrow-num{font-size:20px;font-weight:900;color:var(--br);line-height:1}
+.cdrow-unit{font-size:11px;color:var(--t5);margin-top:2px}
+.cdrow-past .cdrow-num,.cdrow-past .cdhero-num{color:var(--t5)}
+
+.cdtypebar{display:flex;gap:6px;margin-bottom:11px}
+.cdtypebtn{flex:1;border:1px solid var(--bdr);background:#fff;color:var(--t5);border-radius:10px;padding:9px;font-size:13px;font-weight:700}
+.cdtypebtn.active{background:var(--bd);border-color:var(--bd);color:#fff}
+
+.cdrow3{display:flex;gap:10px;margin-bottom:9px;flex-wrap:wrap}
+.cdrow3>input{flex:1;min-width:70px}
+
+.weekdaypick{display:flex;gap:6px;margin-bottom:11px;flex-wrap:wrap}
+.weekdaybtn{flex:1;min-width:40px;border:1px solid var(--bdr);background:#fff;color:var(--t);border-radius:10px;padding:9px 0;font-size:13.5px;font-weight:700}
+.weekdaybtn.active{background:var(--amb);border-color:var(--amb);color:#fff}
+.cdhint{font-size:11.5px;color:var(--t5);margin:-3px 0 11px}
 </style>
 </head>
 <body>
@@ -94,11 +181,13 @@ a{color:var(--br)}
 'use strict';
 
 // ===== 模組定義：id、分頁顯示文字、對應 calnote 的「選單」觸發字、指令範例（給輸入框placeholder用）=====
+// native:'todo'|'note' 的兩個分頁，不走「自動送出選單指令」那條路，改成打 webList 結構化API，
+// 畫成原生卡片（大勾選框、今日必辦／有空再做分組、置頂筆記等）。其餘3個分頁完全不受影響。
 var MODULES = [
-  { id:'todo',      label:'📝 待辦',   menu:'待辦選單',     placeholder:'例如：待辦 2026-12-25 14:00 買聖誕禮物 / 查詢待辦' },
+  { id:'todo',      label:'📝 待辦',   menu:'待辦選單',     placeholder:'例如：待辦 2026-12-25 14:00 買聖誕禮物 / 查詢待辦', native:'todo' },
   { id:'event',     label:'📅 行事曆', menu:'行事曆選單',   placeholder:'例如：2026-12-25 14:00 公司尾牙 / 本週行程' },
-  { id:'note',      label:'🗒️ 記事',  menu:'記事選單',     placeholder:'例如：記事 密碼忘記找IT部 / 查詢記事' },
-  { id:'countdown', label:'⏳ 倒數日', menu:'倒數日選單',   placeholder:'例如：倒數日 2027-02-14 情人節 / 查詢倒數日' },
+  { id:'note',      label:'🗒️ 記事',  menu:'記事選單',     placeholder:'例如：記事 密碼忘記找IT部 / 查詢記事', native:'note' },
+  { id:'countdown', label:'⏳ 倒數日', menu:'倒數日選單',   placeholder:'例如：倒數日 2027-02-14 情人節 / 查詢倒數日', native:'countdown' },
   { id:'datecalc',  label:'🧮 日期計算', menu:'日期計算選單', placeholder:'例如：計算 2026-01-01 到 2026-12-31 中間幾天' },
 ];
 
@@ -121,6 +210,7 @@ function buildChrome(){
   var c = $('content');
   c.innerHTML = MODULES.map(function(m){
     return '<div class="panel" id="panel-' + m.id + '" ' + (m.id===curTab?'':'hidden') + '>'
+      + (m.native ? '<div class="native-wrap" id="native-' + m.id + '"></div>' : '')
       + '<div class="menuSlot" id="menuSlot-' + m.id + '"></div>'
       + '<div class="feed" id="feed-' + m.id + '"></div>'
       + '<div class="inputwrap">'
@@ -128,7 +218,7 @@ function buildChrome(){
       +     '<textarea class="cmdbox" id="cmd-' + m.id + '" rows="1" placeholder="' + esc(m.placeholder) + '"></textarea>'
       +     '<button class="sendbtn" id="send-' + m.id + '">送出</button>'
       +   '</div>'
-      +   '<div class="hint">可以直接點上面卡片的按鈕，或在這裡打指令送出（Ctrl/Cmd+Enter 送出，Enter 換行）</div>'
+      +   '<div class="hint">' + (m.native ? '常用操作可以直接點上面的卡片；這裡可以打更進階的指令（例如刪除、改期限）送出（Ctrl/Cmd+Enter 送出，Enter 換行）' : '可以直接點上面卡片的按鈕，或在這裡打指令送出（Ctrl/Cmd+Enter 送出，Enter 換行）') + '</div>'
       + '</div>'
       + '</div>';
   }).join('');
@@ -169,6 +259,7 @@ function ensureMenuLoaded(tabId){
   if (loadedOnce[tabId]) return;
   loadedOnce[tabId] = true;
   var mod = MODULES.filter(function(m){ return m.id === tabId; })[0];
+  if (mod.native) { loadNativeList(tabId); return; }
   var slot = $('menuSlot-' + tabId);
   slot.innerHTML = '<div class="loading"><div class="spin"></div>讀取' + esc(mod.label.replace(/^\S+\s*/,'')) + '選單…</div>';
   sendCommandSilent(mod.menu).then(function(result){
@@ -206,6 +297,10 @@ function sendCommand(tabId, text){
     (result.reply || []).forEach(function(msg){ replyRow.appendChild(renderLineMessage(msg, tabId)); });
     feed.appendChild(replyRow);
     replyRow.scrollIntoView({ block:'nearest', behavior:'smooth' });
+    // 原生卡片分頁：不管使用者是點卡片按鈕、還是在下面輸入框打進階指令（例如刪除待辦），
+    // 送出後都重新抓一次最新清單，讓上面的卡片畫面跟著更新，不會卡片跟實際資料對不起來。
+    var mod = MODULES.filter(function(m){ return m.id === tabId; })[0];
+    if (mod && mod.native) loadNativeList(tabId);
   });
 }
 
@@ -214,21 +309,666 @@ function sendCommandSilent(text){
   return callApi(text);
 }
 
-function callApi(text){
-  var code = '';
-  // 同步碼只有在「雲端同步」真的是開啟狀態（沒按過「停用同步」）時才算數——
-  // 跟App其他地方判斷要不要用同步碼的邏輯（sync_enabled + sync_code 兩個都要）完全一致，
-  // 不然使用者在App裡按過「停用同步」之後，裝置裡其實還留著舊的同步碼，這裡沒檢查
-  // 這個開關的話會誤用那組已經停用的碼，跟「雲端同步」畫面顯示的狀態對不起來。
+// 同步碼只有在「雲端同步」真的是開啟狀態（沒按過「停用同步」）時才算數——
+// 跟App其他地方判斷要不要用同步碼的邏輯（sync_enabled + sync_code 兩個都要）完全一致，
+// 不然使用者在App裡按過「停用同步」之後，裝置裡其實還留著舊的同步碼，這裡沒檢查
+// 這個開關的話會誤用那組已經停用的碼，跟「雲端同步」畫面顯示的狀態對不起來。
+// callApi 跟 fetchWebList（原生卡片用）共用同一個函式，確保兩邊判斷邏輯不會日後分岔。
+function getSyncCode(){
   try {
-    if (localStorage.getItem('sync_enabled') === '1') code = localStorage.getItem('sync_code') || '';
+    if (localStorage.getItem('sync_enabled') === '1') return localStorage.getItem('sync_code') || '';
   } catch (e) {}
+  return '';
+}
+
+function callApi(text){
   return fetch('/api/calnote', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code: code, text: text }),
+    body: JSON.stringify({ code: getSyncCode(), text: text }),
   }).then(function(res){ return res.json(); })
     .catch(function(){ return { ok:false, reply:[{ type:'text', text:'連線失敗，請檢查網路後再試一次。' }] }; });
+}
+
+// 給原生卡片用：跟 callApi 幾乎一樣，但帶的是 webList（要結構化卡片資料），不是 text（文字指令）
+function fetchWebList(kind){
+  return fetch('/api/calnote', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: getSyncCode(), webList: kind }),
+  }).then(function(res){ return res.json(); })
+    .catch(function(){ return { ok:false, reply:[{ type:'text', text:'連線失敗，請檢查網路後再試一次。' }] }; });
+}
+
+// ===================================================================
+// ===== 待辦／記事 原生卡片畫面 =====
+// 不經過「LINE訊息渲染器」，直接拿 webList 回來的結構化 JSON（{id,title,priority,repeat,
+// done,dueAtMs,hasDueTime,assignee} 或 {id,pinned,content,updatedAt}）自己組 DOM。
+// ===================================================================
+function loadNativeList(tabId){
+  var mod = MODULES.filter(function(m){ return m.id === tabId; })[0];
+  var wrap = $('native-' + tabId);
+  wrap.innerHTML = '<div class="loading"><div class="spin"></div>讀取中…</div>';
+  fetchWebList(mod.native).then(function(result){
+    if (!result.ok) {
+      wrap.innerHTML = '';
+      var e = document.createElement('div');
+      e.className = 'errnote';
+      e.textContent = (result.reply && result.reply[0] && result.reply[0].text) || '讀取失敗，請稍後再試。';
+      wrap.appendChild(e);
+      var retry = document.createElement('button');
+      retry.className = 'refreshbtn';
+      retry.style.marginTop = '8px';
+      retry.textContent = '🔄 重試';
+      retry.addEventListener('click', function(){ loadNativeList(tabId); });
+      wrap.appendChild(retry);
+      return;
+    }
+    if (mod.native === 'todo') renderTodoNative(tabId, result.items || []);
+    else if (mod.native === 'note') renderNoteNative(tabId, result.items || []);
+    else renderCountdownNative(tabId, result.items || []);
+  });
+}
+
+// ----- 待辦：⭐今日必辦／🌿有空再做 兩組、超大防誤觸切換、＋新增表單 -----
+function renderTodoNative(tabId, items){
+  var wrap = $('native-' + tabId);
+  var giant = false;
+  try { giant = localStorage.getItem('todo_giant_tap') === '1'; } catch (e) {}
+  wrap.innerHTML = '';
+  wrap.classList.toggle('giant', giant);
+
+  var bar = document.createElement('div');
+  bar.className = 'addbar';
+  var addBtn = document.createElement('button');
+  addBtn.className = 'addbtn';
+  addBtn.textContent = '＋ 新增待辦事項';
+  addBtn.addEventListener('click', function(){ toggleTodoAddForm(tabId); });
+  var giantBtn = document.createElement('button');
+  giantBtn.className = 'giantbtn' + (giant ? ' on' : '');
+  giantBtn.textContent = (giant ? '✓ ' : '') + '超大防誤觸方塊';
+  giantBtn.addEventListener('click', function(){
+    giant = !giant;
+    try { localStorage.setItem('todo_giant_tap', giant ? '1' : '0'); } catch (e) {}
+    wrap.classList.toggle('giant', giant);
+    giantBtn.classList.toggle('on', giant);
+    giantBtn.textContent = (giant ? '✓ ' : '') + '超大防誤觸方塊';
+  });
+  bar.appendChild(addBtn);
+  bar.appendChild(giantBtn);
+  wrap.appendChild(bar);
+
+  var formHost = document.createElement('div');
+  formHost.id = 'todoAddForm-' + tabId;
+  formHost.hidden = true;
+  wrap.appendChild(formHost);
+
+  if (!items.length) {
+    var empty = document.createElement('div');
+    empty.className = 'tgroup';
+    var e2 = document.createElement('div');
+    e2.className = 'tempty';
+    e2.textContent = '目前沒有待辦事項，點上面「＋ 新增待辦事項」開始使用吧！';
+    empty.appendChild(e2);
+    wrap.appendChild(empty);
+    return;
+  }
+
+  var high = items.filter(function(i){ return i.priority === '高'; });
+  var rest = items.filter(function(i){ return i.priority !== '高'; });
+  wrap.appendChild(buildTodoGroup('⭐ 今日必辦（點一下打勾）', high, tabId));
+  wrap.appendChild(buildTodoGroup('🌿 有空再做', rest, tabId));
+}
+
+function buildTodoGroup(headLabel, list, tabId){
+  var card = document.createElement('div');
+  card.className = 'tgroup';
+  var head = document.createElement('div');
+  head.className = 'tgroup-head';
+  head.textContent = headLabel;
+  card.appendChild(head);
+  if (!list.length) {
+    var empty = document.createElement('div');
+    empty.className = 'tempty';
+    empty.textContent = '目前沒有項目';
+    card.appendChild(empty);
+    return card;
+  }
+  list.forEach(function(item){ card.appendChild(buildTodoRow(item, tabId)); });
+  return card;
+}
+
+function buildTodoRow(item, tabId){
+  var row = document.createElement('div');
+  row.className = 'trow' + (item.done ? ' done' : '');
+
+  var cb = document.createElement('button');
+  cb.className = 'tcheck';
+  cb.setAttribute('aria-label', item.done ? '取消完成 ' + (item.title || '') : '標記完成 ' + (item.title || ''));
+  cb.textContent = item.done ? '✓' : '';
+  cb.addEventListener('click', function(){
+    if (cb.disabled) return;
+    cb.disabled = true;
+    // 每日重複的待辦勾掉後，明天read-time自然會重置成未完成（isDoneToday），這裡不用特別處理；
+    // 取消打勾一律用「改為 未開始」，跟一般待辦共用同一個既有指令，不新增額外指令種類。
+    var cmd = item.done ? ('待辦 #' + item.id + ' 改為 未開始') : ('完成待辦 #' + item.id);
+    sendCommand(tabId, cmd);
+  });
+
+  var main = document.createElement('div');
+  main.className = 'tmain';
+  var titleEl = document.createElement('div');
+  titleEl.className = 'ttitle';
+  titleEl.textContent = item.title || '(無標題)';
+  main.appendChild(titleEl);
+
+  var tags = document.createElement('div');
+  tags.className = 'ttags';
+  if (item.repeat === 'daily') {
+    var dtag = document.createElement('span');
+    dtag.className = 'tag tag-daily';
+    dtag.textContent = '🔁 每日';
+    tags.appendChild(dtag);
+  }
+  if (item.dueAtMs != null) {
+    var dueTag = document.createElement('span');
+    dueTag.className = 'tag tag-due';
+    dueTag.textContent = '📅 ' + fmtDueLabel(item);
+    tags.appendChild(dueTag);
+  }
+  if (item.assignee) {
+    var asgTag = document.createElement('span');
+    asgTag.className = 'tag';
+    asgTag.textContent = '👤 ' + item.assignee;
+    tags.appendChild(asgTag);
+  }
+  if (tags.childNodes.length) main.appendChild(tags);
+
+  row.appendChild(cb);
+  row.appendChild(main);
+  return row;
+}
+
+// dueAtMs 是純時間戳（ms），hasDueTime 決定要不要顯示時分；一律用台灣時區顯示，
+// 跟伺服器端「所有日期都當作台灣時間」的原則一致（參見_worker.js的 nowIsoTaipei 等函式）。
+function fmtDueLabel(item){
+  try {
+    var opts = { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' };
+    if (item.hasDueTime) { opts.hour = '2-digit'; opts.minute = '2-digit'; opts.hour12 = false; }
+    var parts = new Intl.DateTimeFormat('zh-TW', opts).formatToParts(new Date(item.dueAtMs));
+    var get = function(t){ var p = parts.filter(function(x){ return x.type === t; })[0]; return p ? p.value : ''; };
+    var s = get('year') + '-' + get('month') + '-' + get('day');
+    if (item.hasDueTime) s += ' ' + get('hour') + ':' + get('minute');
+    return s;
+  } catch (e) { return ''; }
+}
+
+function toggleTodoAddForm(tabId){
+  var host = $('todoAddForm-' + tabId);
+  if (!host.hidden) { host.hidden = true; host.innerHTML = ''; return; }
+  host.hidden = false;
+  host.innerHTML = '';
+  host.className = 'addform';
+
+  var titleInput = document.createElement('input');
+  titleInput.type = 'text';
+  titleInput.className = 'addinput';
+  titleInput.placeholder = '輸入待辦事項內容…例如：早上量血壓並記錄在筆記本';
+
+  var row = document.createElement('div');
+  row.className = 'addrow2';
+  var hiLabel = document.createElement('label');
+  hiLabel.className = 'addcheck';
+  var hiCb = document.createElement('input');
+  hiCb.type = 'checkbox';
+  hiLabel.appendChild(hiCb);
+  hiLabel.appendChild(document.createTextNode('⭐ 今日必辦'));
+  var dailyLabel = document.createElement('label');
+  dailyLabel.className = 'addcheck';
+  var dailyCb = document.createElement('input');
+  dailyCb.type = 'checkbox';
+  dailyLabel.appendChild(dailyCb);
+  dailyLabel.appendChild(document.createTextNode('🔁 每天重複'));
+  row.appendChild(hiLabel);
+  row.appendChild(dailyLabel);
+
+  var submitBtn = document.createElement('button');
+  submitBtn.className = 'addsubmit';
+  submitBtn.textContent = '新增';
+  submitBtn.addEventListener('click', function(){
+    var title = titleInput.value.trim();
+    if (!title) { titleInput.focus(); return; }
+    var cmd = '待辦 ' + title + (hiCb.checked ? '，高優先' : '') + (dailyCb.checked ? '，每日' : '');
+    submitBtn.disabled = true;
+    sendCommand(tabId, cmd).then(function(){ host.hidden = true; host.innerHTML = ''; });
+  });
+
+  host.appendChild(titleInput);
+  host.appendChild(row);
+  host.appendChild(submitBtn);
+  titleInput.focus();
+}
+
+// ----- 記事：置頂優先、📋一鍵複製、＋新增表單 -----
+function renderNoteNative(tabId, items){
+  var wrap = $('native-' + tabId);
+  wrap.innerHTML = '';
+
+  var bar = document.createElement('div');
+  bar.className = 'addbar';
+  var addBtn = document.createElement('button');
+  addBtn.className = 'addbtn';
+  addBtn.textContent = '＋ 新增重要筆記';
+  addBtn.addEventListener('click', function(){ toggleNoteAddForm(tabId); });
+  bar.appendChild(addBtn);
+  wrap.appendChild(bar);
+
+  var formHost = document.createElement('div');
+  formHost.id = 'noteAddForm-' + tabId;
+  formHost.hidden = true;
+  wrap.appendChild(formHost);
+
+  if (!items.length) {
+    var empty = document.createElement('div');
+    empty.className = 'ncard';
+    var e2 = document.createElement('div');
+    e2.className = 'tempty';
+    e2.textContent = '目前沒有任何重要筆記，點上面「＋ 新增重要筆記」開始使用吧！';
+    empty.appendChild(e2);
+    wrap.appendChild(empty);
+    return;
+  }
+  items.forEach(function(item){ wrap.appendChild(buildNoteCard(item, tabId)); });
+}
+
+function buildNoteCard(item, tabId){
+  var card = document.createElement('div');
+  card.className = 'ncard' + (item.pinned ? ' pinned' : '');
+
+  if (item.pinned) {
+    var badge = document.createElement('div');
+    badge.className = 'nbadge';
+    badge.textContent = '📌 置頂重要資訊';
+    card.appendChild(badge);
+  }
+
+  var content = document.createElement('div');
+  content.className = 'ncontent';
+  content.textContent = item.content || '';
+  card.appendChild(content);
+
+  var actions = document.createElement('div');
+  actions.className = 'nactions';
+
+  var pinBtn = document.createElement('button');
+  pinBtn.className = 'nbtn';
+  pinBtn.textContent = item.pinned ? '取消置頂' : '📌 置頂';
+  pinBtn.addEventListener('click', function(){
+    if (pinBtn.disabled) return;
+    pinBtn.disabled = true;
+    sendCommand(tabId, '置頂記事 #' + item.id);
+  });
+
+  var copyBtn = document.createElement('button');
+  copyBtn.className = 'nbtn nbtn-copy';
+  copyBtn.textContent = '📋 一鍵複製內容';
+  copyBtn.addEventListener('click', function(){ copyNoteContent(item.content || '', copyBtn); });
+
+  actions.appendChild(pinBtn);
+  actions.appendChild(copyBtn);
+  card.appendChild(actions);
+  return card;
+}
+
+function copyNoteContent(text, btn){
+  var original = btn.textContent;
+  function done(ok){
+    btn.textContent = ok ? '✓ 已複製' : '請手動長按內容複製';
+    btn.classList.toggle('done', ok);
+    setTimeout(function(){ btn.textContent = original; btn.classList.remove('done'); }, 1600);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(false); });
+  } else {
+    done(false);
+  }
+}
+
+function toggleNoteAddForm(tabId){
+  var host = $('noteAddForm-' + tabId);
+  if (!host.hidden) { host.hidden = true; host.innerHTML = ''; return; }
+  host.hidden = false;
+  host.innerHTML = '';
+  host.className = 'addform';
+
+  var ta = document.createElement('textarea');
+  ta.className = 'addtextarea';
+  ta.rows = 3;
+  ta.placeholder = '輸入筆記內容…（可以多行，例如一份電話號碼清單）';
+
+  var submitBtn = document.createElement('button');
+  submitBtn.className = 'addsubmit';
+  submitBtn.textContent = '新增';
+  submitBtn.addEventListener('click', function(){
+    var content = ta.value.trim();
+    if (!content) { ta.focus(); return; }
+    submitBtn.disabled = true;
+    sendCommand(tabId, '記事 ' + content).then(function(){ host.hidden = true; host.innerHTML = ''; });
+  });
+
+  host.appendChild(ta);
+  host.appendChild(submitBtn);
+  ta.focus();
+}
+
+// ----- 倒數日：自動精選最近一筆、下面接完整清單、＋新增表單（國曆／農曆／每週三選一）-----
+// CD_WEEKDAY_CHAR／fmtLunarMonthJs／fmtLunarDayJs 是伺服器端 WEEKDAY_CHAR／fmtLunarMonth／
+// fmtLunarDay 的獨立前端複本——純粹是畫面顯示格式與組指令字串用的小常數/函式，跟伺服器端
+// 那份「為了降低風險刻意不共用」的原則一致，不代表前端自己在做農曆換算。
+var CD_WEEKDAY_CHAR = ['日', '一', '二', '三', '四', '五', '六'];
+var CD_LUNAR_MONTH_CN = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
+var CD_DAY_CN = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+
+function fmtLunarMonthJs(m){ return (CD_LUNAR_MONTH_CN[m - 1] || m) + '月'; }
+function fmtLunarDayJs(d){
+  if (d === 20) return '二十';
+  if (d === 30) return '三十';
+  var tens = Math.floor(d / 10), ones = d % 10;
+  if (d <= 10) return '初' + (d === 10 ? '十' : CD_DAY_CN[d]);
+  if (tens === 1) return '十' + CD_DAY_CN[ones];
+  if (tens === 2) return '廿' + (ones === 0 ? '' : CD_DAY_CN[ones]);
+  return String(d);
+}
+
+// 卡片上的日期說明文字：三種型態（每週／農曆／國曆）各自的顯示格式
+function cdDateSubLabel(item){
+  if (item.repeatWeekly) return '每週' + CD_WEEKDAY_CHAR[item.weekday];
+  if (item.calendarType === 'lunar') {
+    // 有記錄參考年份（例如出生年）就優先顯示那個；沒有的話沿用原本「顯示即將到來
+    // 那一次的干支年」寫法——兩者是互斥顯示，不會同時列出，避免一行塞兩個年份太雜。
+    var yearPart = item.lunarRefYear ? (item.lunarRefYear + '年・') : (item.lunarYearGanzhi ? (item.lunarYearGanzhi + '年・') : '');
+    return yearPart + '農曆' + (item.lunarLeap ? '閏' : '') + fmtLunarMonthJs(item.lunarM) + fmtLunarDayJs(item.lunarD);
+  }
+  return item.y + '-' + String(item.m).padStart(2, '0') + '-' + String(item.d).padStart(2, '0');
+}
+
+function appendCdBadges(container, item){
+  if (item.calendarType === 'lunar') {
+    var b1 = document.createElement('span');
+    b1.className = 'cdbadge cdbadge-lunar';
+    b1.textContent = '🌙 農曆';
+    container.appendChild(b1);
+  }
+  if (item.repeatWeekly) {
+    var b2 = document.createElement('span');
+    b2.className = 'cdbadge cdbadge-weekly';
+    b2.textContent = '🔁 每週重複';
+    container.appendChild(b2);
+  } else if (item.repeatYearly) {
+    var b3 = document.createElement('span');
+    b3.className = 'cdbadge cdbadge-yearly';
+    b3.textContent = '🔁 每年重複';
+    container.appendChild(b3);
+  }
+}
+
+function renderCountdownNative(tabId, items){
+  var wrap = $('native-' + tabId);
+  wrap.innerHTML = '';
+
+  var bar = document.createElement('div');
+  bar.className = 'addbar';
+  var addBtn = document.createElement('button');
+  addBtn.className = 'addbtn';
+  addBtn.textContent = '＋ 新增倒數日';
+  addBtn.addEventListener('click', function(){ toggleCountdownAddForm(tabId); });
+  bar.appendChild(addBtn);
+  wrap.appendChild(bar);
+
+  var formHost = document.createElement('div');
+  formHost.id = 'cdAddForm-' + tabId;
+  formHost.hidden = true;
+  wrap.appendChild(formHost);
+
+  if (!items.length) {
+    var empty = document.createElement('div');
+    empty.className = 'cdlist';
+    var e2 = document.createElement('div');
+    e2.className = 'tempty';
+    e2.textContent = '目前沒有任何倒數日，點上面「＋ 新增倒數日」開始使用吧！';
+    empty.appendChild(e2);
+    wrap.appendChild(empty);
+    return;
+  }
+
+  // items 已經由伺服器 buildWebCards('countdown') 依「最接近」排序，第一筆就是精選卡片，
+  // 這裡不用再排序一次——「自動挑最近的一筆當精選」完全是這顆排序決定的，畫面端只是取用。
+  wrap.appendChild(buildCountdownHero(items[0]));
+
+  var list = document.createElement('div');
+  list.className = 'cdlist';
+  // 完整清單把全部項目都列出來（精選那一筆也會再出現一次），跟使用者參考圖的畫面習慣一致。
+  items.forEach(function(item){ list.appendChild(buildCountdownRow(item)); });
+  wrap.appendChild(list);
+}
+
+function buildCountdownHero(item){
+  var card = document.createElement('div');
+  card.className = 'cdhero' + (item.direction === '前' ? ' cdrow-past' : '');
+
+  var label = document.createElement('div');
+  label.className = 'cdhero-label';
+  label.textContent = '⏳ 最近的倒數日';
+  card.appendChild(label);
+
+  var title = document.createElement('div');
+  title.className = 'cdhero-title';
+  title.textContent = item.title || '(無標題)';
+  card.appendChild(title);
+
+  var days = document.createElement('div');
+  days.className = 'cdhero-days';
+  var num = document.createElement('span');
+  num.className = 'cdhero-num';
+  num.textContent = item.days;
+  var unit = document.createElement('span');
+  unit.className = 'cdhero-unit';
+  unit.textContent = '天' + item.direction;
+  days.appendChild(num);
+  days.appendChild(unit);
+  card.appendChild(days);
+
+  var sub = document.createElement('div');
+  sub.className = 'cdhero-sub';
+  sub.textContent = cdDateSubLabel(item);
+  card.appendChild(sub);
+
+  var badges = document.createElement('div');
+  badges.className = 'cdbadges';
+  appendCdBadges(badges, item);
+  if (badges.childNodes.length) card.appendChild(badges);
+
+  return card;
+}
+
+function buildCountdownRow(item){
+  var row = document.createElement('div');
+  row.className = 'cdrow' + (item.direction === '前' ? ' cdrow-past' : '');
+
+  var main = document.createElement('div');
+  main.className = 'cdmain';
+  var title = document.createElement('div');
+  title.className = 'cdrow-title';
+  title.textContent = item.title || '(無標題)';
+  main.appendChild(title);
+  var sub = document.createElement('div');
+  sub.className = 'cdrow-sub';
+  sub.textContent = cdDateSubLabel(item);
+  main.appendChild(sub);
+  var badges = document.createElement('div');
+  badges.className = 'cdbadges';
+  appendCdBadges(badges, item);
+  if (badges.childNodes.length) main.appendChild(badges);
+
+  var daysBox = document.createElement('div');
+  daysBox.className = 'cdrow-days';
+  var num = document.createElement('div');
+  num.className = 'cdrow-num';
+  num.textContent = item.days;
+  var unit = document.createElement('div');
+  unit.className = 'cdrow-unit';
+  unit.textContent = '天' + item.direction;
+  daysBox.appendChild(num);
+  daysBox.appendChild(unit);
+
+  row.appendChild(main);
+  row.appendChild(daysBox);
+  return row;
+}
+
+// 新增表單：三選一的型態切換（國曆／農曆／每週），各自顯示對應欄位，送出時組成
+// 對應的文字指令——國曆沿用「倒數日 YYYY-MM-DD 標題」（可選「，每年重複」後綴），
+// 農曆／每週則是這次新增的「倒數日 農曆4月16日 標題」「倒數日 每週六 標題」語法。
+function toggleCountdownAddForm(tabId){
+  var host = $('cdAddForm-' + tabId);
+  if (!host.hidden) { host.hidden = true; host.innerHTML = ''; return; }
+  host.hidden = false;
+  host.innerHTML = '';
+  host.className = 'addform';
+
+  var curType = 'solar'; // 'solar' | 'lunar' | 'weekly'
+  var curWeekday = 6; // 預設選星期六（倒垃圾一類週期提醒最常見的情境）
+
+  var typeBar = document.createElement('div');
+  typeBar.className = 'cdtypebar';
+  var typeBtns = {};
+  [['solar', '📅 國曆'], ['lunar', '🌙 農曆'], ['weekly', '🔁 每週']].forEach(function(pair){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cdtypebtn' + (pair[0] === 'solar' ? ' active' : '');
+    b.textContent = pair[1];
+    b.addEventListener('click', function(){
+      curType = pair[0];
+      Object.keys(typeBtns).forEach(function(k){ typeBtns[k].classList.toggle('active', k === curType); });
+      solarFields.hidden = curType !== 'solar';
+      lunarFields.hidden = curType !== 'lunar';
+      weeklyFields.hidden = curType !== 'weekly';
+    });
+    typeBtns[pair[0]] = b;
+    typeBar.appendChild(b);
+  });
+  host.appendChild(typeBar);
+
+  var titleInput = document.createElement('input');
+  titleInput.type = 'text';
+  titleInput.className = 'addinput';
+  titleInput.placeholder = '輸入倒數日名稱…例如：爸爸生日、公司尾牙';
+  host.appendChild(titleInput);
+
+  // --- 國曆欄位（預設顯示）---
+  var solarFields = document.createElement('div');
+  var dateInput = document.createElement('input');
+  dateInput.type = 'date';
+  dateInput.className = 'addinput';
+  solarFields.appendChild(dateInput);
+  var yearlyRow = document.createElement('div');
+  yearlyRow.className = 'addrow2';
+  var yearlyLabel = document.createElement('label');
+  yearlyLabel.className = 'addcheck';
+  var yearlyCb = document.createElement('input');
+  yearlyCb.type = 'checkbox';
+  yearlyLabel.appendChild(yearlyCb);
+  yearlyLabel.appendChild(document.createTextNode('🔁 每年重複（例如生日、紀念日）'));
+  yearlyRow.appendChild(yearlyLabel);
+  solarFields.appendChild(yearlyRow);
+  host.appendChild(solarFields);
+
+  // --- 農曆欄位 ---
+  var lunarFields = document.createElement('div');
+  lunarFields.hidden = true;
+  var lunarRow = document.createElement('div');
+  lunarRow.className = 'cdrow3';
+  // 年／月／日 三個欄位——年是選填（例如記錄出生年，純粹顯示用，不影響每年重複的算法）。
+  var yearInput = document.createElement('input');
+  yearInput.type = 'number'; yearInput.min = '1'; yearInput.max = '9999';
+  yearInput.className = 'addinput'; yearInput.placeholder = '年（選填，例如1990）';
+  var monthInput = document.createElement('input');
+  monthInput.type = 'number'; monthInput.min = '1'; monthInput.max = '12';
+  monthInput.className = 'addinput'; monthInput.placeholder = '農曆月（1-12）';
+  var dayInput = document.createElement('input');
+  dayInput.type = 'number'; dayInput.min = '1'; dayInput.max = '30';
+  dayInput.className = 'addinput'; dayInput.placeholder = '農曆日（1-30）';
+  lunarRow.appendChild(yearInput);
+  lunarRow.appendChild(monthInput);
+  lunarRow.appendChild(dayInput);
+  lunarFields.appendChild(lunarRow);
+  var leapRow = document.createElement('div');
+  leapRow.className = 'addrow2';
+  var leapLabel = document.createElement('label');
+  leapLabel.className = 'addcheck';
+  var leapCb = document.createElement('input');
+  leapCb.type = 'checkbox';
+  leapLabel.appendChild(leapCb);
+  leapLabel.appendChild(document.createTextNode('閏月（例如閏四月）'));
+  leapRow.appendChild(leapLabel);
+  lunarFields.appendChild(leapRow);
+  var lunarHint = document.createElement('div');
+  lunarHint.className = 'cdhint';
+  lunarHint.textContent = '農曆倒數日固定當作每年重複（適合生日、忌日等用途）；若剛好那年沒有閏月，會自動改用平月計算。年份是選填的參考資訊（例如出生年），不會影響重複計算方式。';
+  lunarFields.appendChild(lunarHint);
+  host.appendChild(lunarFields);
+
+  // --- 每週欄位 ---
+  var weeklyFields = document.createElement('div');
+  weeklyFields.hidden = true;
+  var weekdayPick = document.createElement('div');
+  weekdayPick.className = 'weekdaypick';
+  var weekdayBtns = [];
+  CD_WEEKDAY_CHAR.forEach(function(ch, idx){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'weekdaybtn' + (idx === curWeekday ? ' active' : '');
+    b.textContent = ch;
+    b.addEventListener('click', function(){
+      curWeekday = idx;
+      weekdayBtns.forEach(function(wb, wi){ wb.classList.toggle('active', wi === curWeekday); });
+    });
+    weekdayBtns.push(b);
+    weekdayPick.appendChild(b);
+  });
+  weeklyFields.appendChild(weekdayPick);
+  var weeklyHint = document.createElement('div');
+  weeklyHint.className = 'cdhint';
+  weeklyHint.textContent = '每週重複的倒數日會一直算到「下一次」那個星期幾，適合倒垃圾、繳費日等週期提醒。';
+  weeklyFields.appendChild(weeklyHint);
+  host.appendChild(weeklyFields);
+
+  var submitBtn = document.createElement('button');
+  submitBtn.className = 'addsubmit';
+  submitBtn.textContent = '新增';
+  submitBtn.addEventListener('click', function(){
+    var title = titleInput.value.trim();
+    if (!title) { titleInput.focus(); return; }
+    var cmd;
+    if (curType === 'solar') {
+      if (!dateInput.value) { dateInput.focus(); return; }
+      cmd = '倒數日 ' + dateInput.value + ' ' + title + (yearlyCb.checked ? '，每年重複' : '');
+    } else if (curType === 'lunar') {
+      var yr = yearInput.value ? parseInt(yearInput.value, 10) : null;
+      var mo = parseInt(monthInput.value, 10), dy = parseInt(dayInput.value, 10);
+      if (yearInput.value && !yr) { yearInput.focus(); return; }
+      if (!mo || mo < 1 || mo > 12) { monthInput.focus(); return; }
+      if (!dy || dy < 1 || dy > 30) { dayInput.focus(); return; }
+      cmd = '倒數日 農曆' + (yr ? (yr + '年') : '') + (leapCb.checked ? '閏' : '') + mo + '月' + dy + '日 ' + title;
+    } else {
+      cmd = '倒數日 每週' + CD_WEEKDAY_CHAR[curWeekday] + ' ' + title;
+    }
+    submitBtn.disabled = true;
+    sendCommand(tabId, cmd).then(function(){ host.hidden = true; host.innerHTML = ''; }, function(){ submitBtn.disabled = false; });
+  });
+  host.appendChild(submitBtn);
+
+  titleInput.focus();
 }
 
 // ===================================================================

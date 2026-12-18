@@ -4383,9 +4383,15 @@ async function handleCalnoteWeb(request, env) {
   try { body = await request.json(); } catch (e) { return withCORS(json({ error: 'invalid JSON body' }, 400)); }
   const code = String((body && body.code) || '').trim().toUpperCase();
   const text = String((body && body.text) || '').trim();
+  // 這次新增：webList——給網頁版「待做清單」「重要筆記」兩個分頁用的「直接要結構化卡片
+  // 資料」模式，不是文字指令。只收白名單內的值，其餘一律當作沒帶這個參數，原本文字指令
+  // 那條路完全不變。
+  // 這次新增：白名單加上 'countdown'（給網頁版「倒數日」分頁用）。
+  const WEB_LIST_KINDS = { todo: 'todo_cards', note: 'note_cards', countdown: 'countdown_cards' };
+  const webList = (body && Object.prototype.hasOwnProperty.call(WEB_LIST_KINDS, body.webList)) ? body.webList : '';
   const friendly = (t) => withCORS(json({ ok: false, reply: [{ type: 'text', text: t }] }));
   if (!code) return friendly('缺少同步碼，請先到「雲端同步」設定好同步碼再使用時光筆記。');
-  if (!text) return friendly('請輸入或選擇一個指令。');
+  if (!text && !webList) return friendly('請輸入或選擇一個指令。');
 
   const base = env.CALNOTE_WORKER_URL;
   const secret = env.CALNOTE_INTERNAL_SECRET;
@@ -4404,7 +4410,7 @@ async function handleCalnoteWeb(request, env) {
       res = await fetch(base.replace(/\/+$/, '') + '/internal/dispatch', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-internal-secret': secret },
-        body: JSON.stringify({ text, source: { type: 'user', userId }, mention: null }),
+        body: JSON.stringify({ text, source: { type: 'user', userId }, mention: null, webList: webList || undefined }),
         signal: controller.signal,
       });
     } finally {
@@ -4416,7 +4422,20 @@ async function handleCalnoteWeb(request, env) {
   if (!res || !res.ok) return friendly('時光筆記伺服器回應異常（狀態碼 ' + (res && res.status) + '），請稍後再試。');
   let data;
   try { data = await res.json(); } catch (e) { return friendly('時光筆記伺服器回應的內容讀不懂，請稍後再試。'); }
-  if (!data || data.handled !== true || !Array.isArray(data.reply) || !data.reply.length) {
+  if (!data || data.handled !== true) {
+    return friendly('我沒有看懂這個指令格式，可以試試快速按鈕，或確認輸入格式是否正確。');
+  }
+  // 這次新增：webList 模式回來的是 {handled,kind,items}，不是 {handled,reply}——
+  // 原本下面的「不是 reply 陣列就當作沒看懂」檢查只認得 reply，會把這種新形狀誤判成
+  // 「沒看懂」，所以這裡先分流處理，兩種形狀各自驗證、各自回傳，互不影響。
+  if (webList) {
+    const expectKind = WEB_LIST_KINDS[webList];
+    if (data.kind !== expectKind || !Array.isArray(data.items)) {
+      return friendly('讀取清單時發生問題，請稍後再試一次。');
+    }
+    return withCORS(json({ ok: true, kind: data.kind, items: data.items }));
+  }
+  if (!Array.isArray(data.reply) || !data.reply.length) {
     return friendly('我沒有看懂這個指令格式，可以試試快速按鈕，或確認輸入格式是否正確。');
   }
   return withCORS(json({ ok: true, reply: data.reply }));
