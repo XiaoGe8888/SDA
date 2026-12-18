@@ -4005,6 +4005,14 @@ async function handleFlagshipMessage(ev, token, env) {
   return true;
 }
 
+// 這次新增：去掉一段文字頭尾任何常見的引號（「」『』中文直角引號、英文/彎引號)。
+// 給「同步碼 XXXX」這類「提示文字裡用引號標示，使用者會整段複製貼上」的指令用——使用者
+// 很自然會連引號本身都一起複製（真實發生過：送出「同步碼S8NG-5NDK-GWFE」，開頭多了
+// 引號，導致 ^同步碼 這個開頭錨點比對失敗）。不要求頭尾引號成對出現，單獨缺一邊也能處理。
+function stripWrappingQuotes(s) {
+  return String(s == null ? '' : s).replace(/^[「『""'']+/, '').replace(/[」』""'']+$/, '');
+}
+
 // 處理一則記帳訊息（直接打一句話，沒有進到多輪問答的情況）：解析 → 存 KV → 回覆
 // isGroup=true 時是「群組聊天室」，行為跟 1對1 稍有不同（見下方註解）
 async function handleExpenseMessage(ev, token, env) {
@@ -4038,7 +4046,9 @@ async function handleExpenseMessage(ev, token, env) {
   }
 
   // 指令：綁定同步碼 —— 綁定後，LINE記的帳會直接自動同步進App（不用再手動匯入）
-  const syncCodeMatch = text.match(/^同步碼[:：]?\s*(.+)$/);
+  // 防呆：用 stripWrappingQuotes 去掉使用者可能連同網頁提示文字的引號一起複製貼上的部分
+  // （見該函式註解），不然下面 ^同步碼 這個開頭錨點會比對失敗，被當成看不懂的訊息。
+  const syncCodeMatch = stripWrappingQuotes(text).match(/^同步碼[:：]?\s*(.+)$/);
   if (syncCodeMatch) {
     const code = (syncCodeMatch[1] || '').trim().toUpperCase();
     if (!code) {
@@ -4401,11 +4411,13 @@ async function handleCalnoteWeb(request, env) {
   if (!kv) return friendly('伺服器目前沒有連接資料庫，請稍後再試。');
   let userId;
   try { userId = await kv.get('line:codesync:' + code); } catch (e) { userId = null; }
-  // 修正：原本這裡只把「code」本身放進引號裡，使用者會照著字面複製貼上，傳出去的就是
-  // 光禿禿的同步碼，沒有「同步碼」這個指令字——跟 LINE 那邊 syncCodeMatch 要求的
-  // 「同步碼 XXXX」格式對不起來，機器人收到會看不懂。這裡改成跟程式裡其他地方（例如
-  // unbound、faq_synccode 等訊息）同一個寫法：引號裡放「完整指令」，複製貼上就能動。
-  if (!userId) return friendly('這組同步碼尚未連結 LINE 身分，請依序完成以下兩步驟：\n\n1. 先至「☁️ 雲端同步」設定您的雲端同步碼。\n2. 將「同步碼 ' + code + '」這段文字傳送給 LINE 機器人進行綁定。\n3. （只需綁定一次，完成後網頁版時光筆記即可正常使用）');
+  // 修正第一輪：原本這裡只把「code」本身放進引號裡，使用者會照著字面複製貼上，傳出去的
+  // 就是光禿禿的同步碼，沒有「同步碼」這個指令字，機器人收到會看不懂。
+  // 修正第二輪：改成引號框住「同步碼 code」之後，使用者又很自然地連引號本身都一起複製
+  // 貼上送出（真實發生過）。這裡索性不用引號當「這是指令」的標示，改成把指令單獨放一行
+  // （前後都沒有別的符號），搭配上面 syncCodeMatch 新增的防呆（能容忍誤帶的引號），
+  // 雙重保險讓使用者不管複製多還是複製少，都能正常綁定。
+  if (!userId) return friendly('這組同步碼尚未連結 LINE 身分，請依序完成以下兩步驟：\n\n1. 先至「☁️ 雲端同步」設定您的雲端同步碼。\n2. 複製下面這一行文字（不用加引號或其他符號），傳送給 LINE 機器人：\n同步碼 ' + code + '\n3. （只需綁定一次，完成後網頁版時光筆記即可正常使用）');
   let res;
   try {
     const controller = new AbortController();
@@ -7668,3 +7680,6 @@ export default {
     return env.ASSETS.fetch(request);
   },
 };
+
+// 這次新增：給自動化測試用，只匯出這個小防呆函式本身，不影響上面 fetch 的正式路由邏輯。
+export const __TEST__ = { stripWrappingQuotes };
