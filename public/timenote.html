@@ -142,6 +142,9 @@ a{color:var(--br)}
 .cdbadge-lunar{background:#fef3f0;color:#9a3412;border-color:#fdd8c8}
 .cdbadge-weekly{background:#eef2ff;color:#3730a3;border-color:#dde3fb}
 .cdbadge-yearly{background:var(--crm);color:var(--note);border-color:#f0dfc4}
+.cdbadge-daily{background:#ecfdf5;color:#065f46;border-color:#d1fae5}
+.cdbadge-monthly{background:#eff6ff;color:#1e40af;border-color:#dbeafe}
+.cdbadge-quarter{background:#f5f3ff;color:#5b21b6;border-color:#e4defc}
 
 .cdlist{background:var(--sur);border:1px solid var(--bdr);border-radius:16px;padding:6px 14px}
 .cdrow{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #f1ece5}
@@ -157,6 +160,9 @@ a{color:var(--br)}
 .cdtypebar{display:flex;gap:6px;margin-bottom:11px}
 .cdtypebtn{flex:1;border:1px solid var(--bdr);background:#fff;color:var(--t5);border-radius:10px;padding:9px;font-size:13px;font-weight:700}
 .cdtypebtn.active{background:var(--bd);border-color:var(--bd);color:#fff}
+.cdrepeatbar{display:flex;gap:6px;margin-bottom:11px;flex-wrap:wrap}
+.cdrepeatbtn{flex:1;border:1px solid var(--bdr);background:#fff;color:var(--t5);border-radius:10px;padding:9px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.cdrepeatbtn.active{background:var(--bd);border-color:var(--bd);color:#fff}
 
 .cdrow3{display:flex;gap:10px;margin-bottom:9px;flex-wrap:wrap}
 .cdrow3>input{flex:1;min-width:70px}
@@ -680,8 +686,10 @@ function fmtLunarDayJs(d){
   return String(d);
 }
 
-// 卡片上的日期說明文字：三種型態（每週／農曆／國曆）各自的顯示格式
+// 卡片上的日期說明文字：五種型態（每日／每週／每月／農曆／國曆，含每季重複）各自的顯示格式
 function cdDateSubLabel(item){
+  if (item.repeatDaily) return '每天';
+  if (item.repeatMonthly) return '每月' + item.monthDay + '日';
   if (item.repeatWeekly) return '每週' + CD_WEEKDAY_CHAR[item.weekday];
   if (item.calendarType === 'lunar') {
     // 有記錄參考年份（例如出生年）就優先顯示那個；沒有的話沿用原本「顯示即將到來
@@ -692,6 +700,10 @@ function cdDateSubLabel(item){
   return item.y + '-' + String(item.m).padStart(2, '0') + '-' + String(item.d).padStart(2, '0');
 }
 
+// 第幾季的中文數字，給下面「📊 第X季」標籤用——跟伺服器端 QUARTER_CN 是獨立前端複本，
+// 原因跟 CD_WEEKDAY_CHAR 等常數一樣（純顯示用，不代表前端自己在做任何季別的計算）。
+var CD_QUARTER_CN = ['一', '二', '三', '四'];
+
 function appendCdBadges(container, item){
   if (item.calendarType === 'lunar') {
     var b1 = document.createElement('span');
@@ -699,7 +711,17 @@ function appendCdBadges(container, item){
     b1.textContent = '🌙 農曆';
     container.appendChild(b1);
   }
-  if (item.repeatWeekly) {
+  if (item.repeatDaily) {
+    var bDaily = document.createElement('span');
+    bDaily.className = 'cdbadge cdbadge-daily';
+    bDaily.textContent = '🔁 每日重複';
+    container.appendChild(bDaily);
+  } else if (item.repeatMonthly) {
+    var bMonthly = document.createElement('span');
+    bMonthly.className = 'cdbadge cdbadge-monthly';
+    bMonthly.textContent = '🔁 每月重複';
+    container.appendChild(bMonthly);
+  } else if (item.repeatWeekly) {
     var b2 = document.createElement('span');
     b2.className = 'cdbadge cdbadge-weekly';
     b2.textContent = '🔁 每週重複';
@@ -709,6 +731,14 @@ function appendCdBadges(container, item){
     b3.className = 'cdbadge cdbadge-yearly';
     b3.textContent = '🔁 每年重複';
     container.appendChild(b3);
+    // 這次新增：quarterLabel 是「每季重複」的分類標籤，跟「🔁 每年重複」一起顯示
+    // （日期運算完全是每年重複那一套，quarterLabel 只是多加的標籤，見後端註解）。
+    if (item.quarterLabel) {
+      var bQ = document.createElement('span');
+      bQ.className = 'cdbadge cdbadge-quarter';
+      bQ.textContent = '📊 第' + CD_QUARTER_CN[item.quarterLabel - 1] + '季';
+      container.appendChild(bQ);
+    }
   }
 }
 
@@ -826,9 +856,10 @@ function buildCountdownRow(item){
   return row;
 }
 
-// 新增表單：三選一的型態切換（國曆／農曆／每週），各自顯示對應欄位，送出時組成
-// 對應的文字指令——國曆沿用「倒數日 YYYY-MM-DD 標題」（可選「，每年重複」後綴），
-// 農曆／每週則是這次新增的「倒數日 農曆4月16日 標題」「倒數日 每週六 標題」語法。
+// 新增表單：五選一的型態切換（國曆／農曆／每週／每日／每月），各自顯示對應欄位，送出時
+// 組成對應的文字指令——國曆沿用「倒數日 YYYY-MM-DD 標題」（可選「，每年重複」或
+// 「，每季重複」／「，第X季重複」後綴），農曆／每週／每日／每月則是「倒數日 農曆4月16日 標題」
+// 「倒數日 每週六 標題」「倒數日每日 標題」「倒數日每月15日 標題」這幾種語法。
 function toggleCountdownAddForm(tabId){
   var host = $('cdAddForm-' + tabId);
   if (!host.hidden) { host.hidden = true; host.innerHTML = ''; return; }
@@ -836,13 +867,13 @@ function toggleCountdownAddForm(tabId){
   host.innerHTML = '';
   host.className = 'addform';
 
-  var curType = 'solar'; // 'solar' | 'lunar' | 'weekly'
+  var curType = 'solar'; // 'solar' | 'lunar' | 'weekly' | 'daily' | 'monthly'
   var curWeekday = 6; // 預設選星期六（倒垃圾一類週期提醒最常見的情境）
 
   var typeBar = document.createElement('div');
   typeBar.className = 'cdtypebar';
   var typeBtns = {};
-  [['solar', '📅 國曆'], ['lunar', '🌙 農曆'], ['weekly', '🔁 每週']].forEach(function(pair){
+  [['solar', '📅 國曆'], ['lunar', '🌙 農曆'], ['weekly', '🔁 每週'], ['daily', '☀️ 每日'], ['monthly', '📆 每月']].forEach(function(pair){
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'cdtypebtn' + (pair[0] === 'solar' ? ' active' : '');
@@ -853,6 +884,8 @@ function toggleCountdownAddForm(tabId){
       solarFields.hidden = curType !== 'solar';
       lunarFields.hidden = curType !== 'lunar';
       weeklyFields.hidden = curType !== 'weekly';
+      dailyFields.hidden = curType !== 'daily';
+      monthlyFields.hidden = curType !== 'monthly';
     });
     typeBtns[pair[0]] = b;
     typeBar.appendChild(b);
@@ -871,16 +904,58 @@ function toggleCountdownAddForm(tabId){
   dateInput.type = 'date';
   dateInput.className = 'addinput';
   solarFields.appendChild(dateInput);
-  var yearlyRow = document.createElement('div');
-  yearlyRow.className = 'addrow2';
-  var yearlyLabel = document.createElement('label');
-  yearlyLabel.className = 'addcheck';
-  var yearlyCb = document.createElement('input');
-  yearlyCb.type = 'checkbox';
-  yearlyLabel.appendChild(yearlyCb);
-  yearlyLabel.appendChild(document.createTextNode('🔁 每年重複（例如生日、紀念日）'));
-  yearlyRow.appendChild(yearlyLabel);
-  solarFields.appendChild(yearlyRow);
+
+  // 這次改動：原本「每年重複」是單一checkbox，現在改成三選一的重複選項
+  // （不重複／每年重複／每季重複），選「每季重複」才會多顯示一個「第幾季」下拉選單
+  // （季別預設依日期自動帶入，使用者手動改過之後就不會再被日期自動覆蓋掉）。
+  // 這裡刻意用獨立的 cdrepeatbar／cdrepeatbtn 類別名稱（不是沿用 cdtypebar／cdtypebtn），
+  // 避免跟最上面「國曆／農曆／每週／每日／每月」那排型態切換鈕共用同一個class選到器選到。
+  var solarRepeat = 'none'; // 'none' | 'yearly' | 'quarterly'
+  var repeatBar = document.createElement('div');
+  repeatBar.className = 'cdrepeatbar';
+  var repeatBtns = {};
+  [['none', '不重複'], ['yearly', '🔁 每年重複'], ['quarterly', '📊 每季重複']].forEach(function(pair){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cdrepeatbtn' + (pair[0] === 'none' ? ' active' : '');
+    b.textContent = pair[1];
+    b.addEventListener('click', function(){
+      solarRepeat = pair[0];
+      Object.keys(repeatBtns).forEach(function(k){ repeatBtns[k].classList.toggle('active', k === solarRepeat); });
+      quarterRow.hidden = solarRepeat !== 'quarterly';
+    });
+    repeatBtns[pair[0]] = b;
+    repeatBar.appendChild(b);
+  });
+  solarFields.appendChild(repeatBar);
+
+  var quarterRow = document.createElement('div');
+  quarterRow.className = 'addrow2';
+  quarterRow.hidden = true;
+  var quarterTouched = false; // 使用者手動改過下拉選單之後，改日期就不會再自動覆蓋掉
+  var quarterSelect = document.createElement('select');
+  quarterSelect.className = 'addinput';
+  ['第一季', '第二季', '第三季', '第四季'].forEach(function(label, idx){
+    var opt = document.createElement('option');
+    opt.value = String(idx + 1);
+    opt.textContent = label;
+    quarterSelect.appendChild(opt);
+  });
+  quarterSelect.addEventListener('change', function(){ quarterTouched = true; });
+  quarterRow.appendChild(quarterSelect);
+  var quarterHint = document.createElement('div');
+  quarterHint.className = 'cdhint';
+  quarterHint.textContent = '預設依照上面的日期自動帶入對應季別，也可以手動改成你想要的分類（不影響下一次是哪一天的計算，純粹是分類標籤）。';
+  quarterRow.appendChild(quarterHint);
+  solarFields.appendChild(quarterRow);
+
+  // 日期變動時，只要使用者還沒手動改過下拉選單，就自動依日期的月份帶入對應季別。
+  dateInput.addEventListener('change', function(){
+    if (quarterTouched || !dateInput.value) return;
+    var mo = parseInt(dateInput.value.split('-')[1], 10);
+    if (mo) quarterSelect.value = String(Math.ceil(mo / 3));
+  });
+
   host.appendChild(solarFields);
 
   // --- 農曆欄位 ---
@@ -943,6 +1018,28 @@ function toggleCountdownAddForm(tabId){
   weeklyFields.appendChild(weeklyHint);
   host.appendChild(weeklyFields);
 
+  // --- 每日欄位：不需要任何輸入，純粹是每天都會出現的提醒 ---
+  var dailyFields = document.createElement('div');
+  dailyFields.hidden = true;
+  var dailyHint = document.createElement('div');
+  dailyHint.className = 'cdhint';
+  dailyHint.textContent = '每日重複其實是「每天的提醒」，不是真的在倒數——不需要日期，每天都會顯示出來。';
+  dailyFields.appendChild(dailyHint);
+  host.appendChild(dailyFields);
+
+  // --- 每月欄位：每個月的第幾天 ---
+  var monthlyFields = document.createElement('div');
+  monthlyFields.hidden = true;
+  var monthDayInput = document.createElement('input');
+  monthDayInput.type = 'number'; monthDayInput.min = '1'; monthDayInput.max = '31';
+  monthDayInput.className = 'addinput'; monthDayInput.placeholder = '每個月的第幾天（1-31）';
+  monthlyFields.appendChild(monthDayInput);
+  var monthlyHint = document.createElement('div');
+  monthlyHint.className = 'cdhint';
+  monthlyHint.textContent = '每月重複的倒數日會一直算到「下一次」那一天；遇到月底沒有那麼多天（例如31號遇到只有30天的月份），會自動退到當月最後一天。';
+  monthlyFields.appendChild(monthlyHint);
+  host.appendChild(monthlyFields);
+
   var submitBtn = document.createElement('button');
   submitBtn.className = 'addsubmit';
   submitBtn.textContent = '新增';
@@ -952,7 +1049,10 @@ function toggleCountdownAddForm(tabId){
     var cmd;
     if (curType === 'solar') {
       if (!dateInput.value) { dateInput.focus(); return; }
-      cmd = '倒數日 ' + dateInput.value + ' ' + title + (yearlyCb.checked ? '，每年重複' : '');
+      var suffix = '';
+      if (solarRepeat === 'yearly') suffix = '，每年重複';
+      else if (solarRepeat === 'quarterly') suffix = '，第' + quarterSelect.value + '季重複';
+      cmd = '倒數日 ' + dateInput.value + ' ' + title + suffix;
     } else if (curType === 'lunar') {
       var yr = yearInput.value ? parseInt(yearInput.value, 10) : null;
       var mo = parseInt(monthInput.value, 10), dy = parseInt(dayInput.value, 10);
@@ -960,6 +1060,12 @@ function toggleCountdownAddForm(tabId){
       if (!mo || mo < 1 || mo > 12) { monthInput.focus(); return; }
       if (!dy || dy < 1 || dy > 30) { dayInput.focus(); return; }
       cmd = '倒數日 農曆' + (yr ? (yr + '年') : '') + (leapCb.checked ? '閏' : '') + mo + '月' + dy + '日 ' + title;
+    } else if (curType === 'daily') {
+      cmd = '倒數日每日 ' + title;
+    } else if (curType === 'monthly') {
+      var dom = parseInt(monthDayInput.value, 10);
+      if (!dom || dom < 1 || dom > 31) { monthDayInput.focus(); return; }
+      cmd = '倒數日每月' + dom + '日 ' + title;
     } else {
       cmd = '倒數日 每週' + CD_WEEKDAY_CHAR[curWeekday] + ' ' + title;
     }
