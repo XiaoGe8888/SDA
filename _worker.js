@@ -4013,6 +4013,68 @@ function stripWrappingQuotes(s) {
   return String(s == null ? '' : s).replace(/^[「『""'']+/, '').replace(/[」』""'']+$/, '');
 }
 
+// 這次新增：把「同步碼」「停止同步碼」「更換同步碼」三個指令的開頭比對 regex 獨立命名、匯出，
+// 不要寫成行內的匿名 /.../ 字面值——這樣測試才能直接 import 同一個 regex 物件來驗證，
+// 不用在測試檔裡另外手刻一份「看起來一樣」的 regex（兩邊之後各自改動就可能悄悄對不起來）。
+// 三個開頭文字彼此不同（^同步碼 vs ^停止同步碼 vs ^更換同步碼），不會互相誤判。
+const SYNC_CODE_RE = /^同步碼[:：]?\s*(.+)$/;
+const STOP_SYNC_CODE_RE = /^停止同步碼[:：]?\s*(.+)$/;
+const CHANGE_SYNC_CODE_RE = /^更換同步碼[:：]?\s*(.+)$/;
+
+// 這次新增：「停止同步碼」的核心邏輯，抽成獨立函式（不碰LINE回覆文字），方便直接單元測試，
+// 也讓 handleExpenseMessage 裡的指令區塊只需要處理回覆文字、不用重複寫KV操作。
+// 防呆：只有「這組碼目前真的綁在這個LINE帳號上」才會真的解除，避免打到別人的碼、或打錯碼時
+// 誤刪一個原本有效的綁定（在這個設計下，「沒有變動」永遠是安全的預設結果）。
+// 回傳 { ok:true } 表示真的停止了；{ ok:false } 表示這組碼不屬於這個LINE帳號，沒有變動任何東西。
+async function stopSyncCode(kv, userId, code) {
+  const owner = await kv.get('line:codesync:' + code);
+  if (owner !== userId) return { ok: false };
+  await kv.delete('line:codesync:' + code);
+  const current = await kv.get('line:usersync:' + userId);
+  if (current === code) await kv.delete('line:usersync:' + userId);
+  return { ok: true };
+}
+
+// 這次新增：「更換同步碼」的核心邏輯 —— 綁定新碼，並在「這個LINE帳號原本就綁了別組碼」時，
+// 清掉舊碼的反向索引（line:codesync），避免換了新碼之後，舊碼還留著一條沒人在用的殘留綁定。
+// 回傳 { code, oldCode }：oldCode 是 null 表示這個LINE帳號原本沒綁過任何碼（等同第一次綁定）。
+async function changeSyncCode(kv, userId, code) {
+  const oldCodeRaw = await kv.get('line:usersync:' + userId);
+  let oldCode = null;
+  if (oldCodeRaw && oldCodeRaw !== code) {
+    const oldOwner = await kv.get('line:codesync:' + oldCodeRaw);
+    if (oldOwner === userId) {
+      await kv.delete('line:codesync:' + oldCodeRaw);
+      oldCode = oldCodeRaw;
+    }
+  }
+  await kv.put('line:usersync:' + userId, code);
+  await kv.put('line:codesync:' + code, userId); // 反向索引（code→userId）：給網頁版時光筆記橋接用，查「這組同步碼背後是哪個LINE使用者」
+  return { code, oldCode };
+}
+
+// 這次新增：查某組同步碼目前雲端有多少筆資料，給「同步碼」「更換同步碼」綁定成功之後的回覆用，
+// 讓使用者能立刻核對是不是自己原本的帳號，避免打錯碼卻不知道。抽成共用函式，兩個指令都用同一份邏輯
+// （原本只有「同步碼」自己內嵌一份，「更換同步碼」需要同一份摘要，所以抽出來避免重複）。
+async function syncCodeSummary(kv, code) {
+  let drinkCount = '未知', mealCount = '未知', travelCount = '未知';
+  let codeExists = false;
+  try {
+    const raw = await kv.get(keyOf(code));
+    if (raw) {
+      codeExists = true;
+      const rec = JSON.parse(raw);
+      const data = (rec && rec.data) || {};
+      try { drinkCount = String(JSON.parse(data.boba_recs || '[]').length); } catch (e) {}
+      try { mealCount = String(JSON.parse(data.meal_recs || '[]').length); } catch (e) {}
+      try { travelCount = String(JSON.parse(data.travel_recs || '[]').length); } catch (e) {}
+    }
+  } catch (e) {}
+  return codeExists
+    ? ('這組碼目前有：🧋飲料 ' + drinkCount + ' 筆・🍱美食 ' + mealCount + ' 筆・🚆交通 ' + travelCount + ' 筆\n如果數字跟你App裡看到的對不起來，代表可能打錯碼了，可以重新傳一次「同步碼 正確的碼」覆蓋。')
+    : '⚠️ 這組碼目前雲端還查不到資料（可能是還沒同步過，或是打錯了）。如果是新帳號還沒同步過，這是正常的；如果你App裡明明有資料，麻煩再檢查一次同步碼有沒有打對。';
+}
+
 // 處理一則記帳訊息（直接打一句話，沒有進到多輪問答的情況）：解析 → 存 KV → 回覆
 // isGroup=true 時是「群組聊天室」，行為跟 1對1 稍有不同（見下方註解）
 async function handleExpenseMessage(ev, token, env) {
@@ -4045,14 +4107,20 @@ async function handleExpenseMessage(ev, token, env) {
     return;
   }
 
-  // 指令：綁定同步碼 —— 綁定後，LINE記的帳會直接自動同步進App（不用再手動匯入）
-  // 防呆：用 stripWrappingQuotes 去掉使用者可能連同網頁提示文字的引號一起複製貼上的部分
-  // （見該函式註解），不然下面 ^同步碼 這個開頭錨點會比對失敗，被當成看不懂的訊息。
-  const syncCodeMatch = stripWrappingQuotes(text).match(/^同步碼[:：]?\s*(.+)$/);
-  if (syncCodeMatch) {
-    const code = (syncCodeMatch[1] || '').trim().toUpperCase();
+  // 指令：同步碼相關 —— 「同步碼」綁定／「更換同步碼」切到另一組／「停止同步碼」解除，
+  // 三個指令共用同一套「LINE帳號 ⇄ 同步碼」對應表（line:usersync / line:codesync），不會互相誤判
+  // （開頭文字不同：^同步碼 vs ^更換同步碼 vs ^停止同步碼，三個 regex 彼此不會比對到對方）。
+  // 防呆：都先用 stripWrappingQuotes 去掉使用者可能連同網頁提示文字的引號一起複製貼上的部分
+  // （見該函式註解），不然下面的開頭錨點會比對失敗，被當成看不懂的訊息。
+  const cleanSyncText = stripWrappingQuotes(text);
+
+  // 指令：停止同步碼 —— 解除「這組碼 ↔ 這個LINE帳號」的對應。雲端資料本身不會刪除、之後還在，
+  // 只是LINE不會再自動同步、網頁也查不到這個LINE身分了（要恢復：重新傳一次「同步碼」）。
+  const stopSyncMatch = cleanSyncText.match(STOP_SYNC_CODE_RE);
+  if (stopSyncMatch) {
+    const code = (stopSyncMatch[1] || '').trim().toUpperCase();
     if (!code) {
-      await lineReply(token, ev.replyToken, '請在「同步碼」後面接你App裡設定的同步碼，例如：\n同步碼 ABCD-1234-EFGH');
+      await lineReply(token, ev.replyToken, '請在「停止同步碼」後面接要停止的同步碼，例如：\n停止同步碼 ABCD-1234-EFGH-IJKL');
       return;
     }
     const kv = env.SYNC_KV;
@@ -4060,25 +4128,51 @@ async function handleExpenseMessage(ev, token, env) {
       await lineReply(token, ev.replyToken, '伺服器目前沒有連接資料庫，請稍後再試。');
       return;
     }
-    // 先確認這組碼底下實際有什麼，讓使用者能立刻核對是不是自己的帳號，避免打錯碼綁到空的地方都不知道
-    let drinkCount = '未知', mealCount = '未知', travelCount = '未知';
-    let codeExists = false;
-    try {
-      const raw = await kv.get(keyOf(code));
-      if (raw) {
-        codeExists = true;
-        const rec = JSON.parse(raw);
-        const data = (rec && rec.data) || {};
-        try { drinkCount = String(JSON.parse(data.boba_recs || '[]').length); } catch (e) {}
-        try { mealCount = String(JSON.parse(data.meal_recs || '[]').length); } catch (e) {}
-        try { travelCount = String(JSON.parse(data.travel_recs || '[]').length); } catch (e) {}
-      }
-    } catch (e) {}
+    const result = await stopSyncCode(kv, userId, code);
+    if (!result.ok) {
+      await lineReply(token, ev.replyToken, '這組同步碼目前沒有連結在這個LINE帳號上，所以沒有變動任何東西。\n如果想確認目前綁的是哪一組，可以到App「☁️ 雲端同步」查看，或直接傳「同步碼 你的碼」重新綁定。');
+      return;
+    }
+    await lineReply(token, ev.replyToken, '✅ 已停止同步碼「' + code + '」跟這個LINE帳號的連結，之後LINE記的帳不會再自動同步進App。\n雲端上的資料本身還在（不會刪除），之後要恢復，重新傳一次「同步碼 ' + code + '」就可以了。');
+    return;
+  }
+
+  // 指令：更換同步碼 —— 切到另一組碼，並清掉舊碼的反向對應，避免留下沒人用的殘留綁定
+  const changeSyncMatch = cleanSyncText.match(CHANGE_SYNC_CODE_RE);
+  if (changeSyncMatch) {
+    const code = (changeSyncMatch[1] || '').trim().toUpperCase();
+    if (!code) {
+      await lineReply(token, ev.replyToken, '請在「更換同步碼」後面接新的同步碼，例如：\n更換同步碼 ABCD-1234-EFGH-IJKL');
+      return;
+    }
+    const kv = env.SYNC_KV;
+    if (!kv) {
+      await lineReply(token, ev.replyToken, '伺服器目前沒有連接資料庫，請稍後再試。');
+      return;
+    }
+    const { oldCode } = await changeSyncCode(kv, userId, code);
+    const summary = await syncCodeSummary(kv, code);
+    const fromText = oldCode ? ('已從原本的「' + oldCode + '」切換過去，舊碼跟這個LINE帳號的連結也一併清掉了。\n\n') : '';
+    await lineReply(token, ev.replyToken, '✅ 已更換同步碼！' + fromText + '之後LINE記的🧋飲料／🍱美食／🚆交通／🧾分帳／🌟集點卡／📍待去清單，會先變成「待確認草稿」，到網頁核對資料卡片、按【確認新增】後才正式儲存（💰一般記帳目前還是要手動處理）。\n\n' + summary);
+    return;
+  }
+
+  // 指令：綁定同步碼 —— 綁定後，LINE記的帳會直接自動同步進App（不用再手動匯入）
+  const syncCodeMatch = cleanSyncText.match(SYNC_CODE_RE);
+  if (syncCodeMatch) {
+    const code = (syncCodeMatch[1] || '').trim().toUpperCase();
+    if (!code) {
+      await lineReply(token, ev.replyToken, '請在「同步碼」後面接你App裡設定的同步碼，例如：\n同步碼 ABCD-1234-EFGH-IJKL');
+      return;
+    }
+    const kv = env.SYNC_KV;
+    if (!kv) {
+      await lineReply(token, ev.replyToken, '伺服器目前沒有連接資料庫，請稍後再試。');
+      return;
+    }
     await kv.put('line:usersync:' + userId, code);
-        await kv.put('line:codesync:' + code, userId); // 反向索引（code→userId）：給網頁版時光筆記橋接用，查「這組同步碼背後是哪個LINE使用者」
-    const summary = codeExists
-      ? ('這組碼目前有：🧋飲料 ' + drinkCount + ' 筆・🍱美食 ' + mealCount + ' 筆・🚆交通 ' + travelCount + ' 筆\n如果數字跟你App裡看到的對不起來，代表可能打錯碼了，可以重新傳一次「同步碼 正確的碼」覆蓋。')
-      : '⚠️ 這組碼目前雲端還查不到資料（可能是還沒同步過，或是打錯了）。如果是新帳號還沒同步過，這是正常的；如果你App裡明明有資料，麻煩再檢查一次同步碼有沒有打對。';
+    await kv.put('line:codesync:' + code, userId); // 反向索引（code→userId）：給網頁版時光筆記橋接用，查「這組同步碼背後是哪個LINE使用者」
+    const summary = await syncCodeSummary(kv, code);
     await lineReply(token, ev.replyToken, '✅ 已綁定同步碼！之後LINE記的🧋飲料／🍱美食／🚆交通／🧾分帳／🌟集點卡／📍待去清單，會先變成「待確認草稿」，到網頁核對資料卡片、按【確認新增】後才正式儲存（💰一般記帳目前還是要手動處理）。\n\n' + summary);
     return;
   }
@@ -7681,5 +7775,10 @@ export default {
   },
 };
 
-// 這次新增：給自動化測試用，只匯出這個小防呆函式本身，不影響上面 fetch 的正式路由邏輯。
-export const __TEST__ = { stripWrappingQuotes };
+// 給自動化測試用，只匯出這幾個獨立函式本身，不影響上面 fetch 的正式路由邏輯。
+// 這次新增 stopSyncCode／changeSyncCode／syncCodeSummary：讓「停止同步碼」「更換同步碼」的
+// KV狀態轉換邏輯可以直接被測試呼叫、核對真正的production函式，不用另外重寫一份比對邏輯。
+export const __TEST__ = {
+  stripWrappingQuotes, stopSyncCode, changeSyncCode, syncCodeSummary,
+  SYNC_CODE_RE, STOP_SYNC_CODE_RE, CHANGE_SYNC_CODE_RE,
+};
