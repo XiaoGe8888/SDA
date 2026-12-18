@@ -67,6 +67,21 @@ a{color:var(--br)}
 .fx-sep{border:none;border-top:1px solid var(--bdr);flex:0 0 auto}
 .fx-inert{opacity:.55;font-size:12px;padding:4px 0}
 
+/* 這次新增：confirm template（刪除二次確認）的互動按鈕，取代原本「請到LINE完成確認」的
+   純文字佔位說明。 */
+.confirmcard{display:flex;flex-direction:column;gap:8px;align-self:flex-start;max-width:92%}
+.confirmbtns{display:flex;gap:8px}
+.confirmbtn{flex:1;border-radius:10px;padding:9px 14px;font-size:13.5px;font-weight:700;min-height:40px}
+.confirmbtn:disabled{opacity:.6}
+.confirmbtn-danger{border:1px solid var(--warn-bdr);background:var(--warn-bg);color:var(--warn)}
+.confirmbtn-cancel{border:1px solid var(--bdr);background:var(--sur);color:var(--t)}
+
+/* 這次新增：四模組卡片共用的「🗑 刪除」圖示按鈕（待辦/記事/行事曆/倒數日都用同一顆，
+   純視覺用途、不帶模組專屬狀態，所以不用像t*/n*/e*/cd*那樣各自取獨立class名）。
+   點下去只是送出文字指令拿confirm卡片，不是直接刪除，所以用警示色但不用太搶眼。 */
+.delbtn{flex:0 0 auto;border:1px solid var(--warn-bdr);background:var(--warn-bg);color:var(--warn);border-radius:9px;width:36px;height:36px;font-size:15px;display:flex;align-items:center;justify-content:center}
+.delbtn:disabled{opacity:.5}
+
 .inputwrap{position:sticky;bottom:0;background:var(--bg);padding-top:8px;display:flex;flex-direction:column;gap:6px;margin-top:auto}
 .inputrow{display:flex;gap:8px;align-items:flex-end}
 .cmdbox{flex:1;min-width:0;border:1px solid var(--bdr);border-radius:13px;padding:10px 12px;background:#fff;font-size:15px;resize:none;max-height:120px;min-height:44px}
@@ -91,8 +106,27 @@ a{color:var(--br)}
 .tgroup-head{font-weight:800;font-size:15px;color:var(--bd);padding:2px 2px 10px}
 .tempty{color:var(--t5);font-size:13px;padding:6px 2px 2px}
 
-.trow{display:flex;align-items:center;gap:12px;padding:11px 2px;border-top:1px solid #f1ece5}
-.trow:first-of-type{border-top:none}
+.trow{display:flex;align-items:center;gap:12px;padding:11px 2px}
+/* 這次新增：三列式（待辦/倒數日/行事曆）要加「✏️編輯」展開表單，表單不能塞進原本的
+   flex一列裡（會被橫向擠壓），所以多包一層外層：分隔線（border-top）跟著這層外層走，
+   不是原本的那一列自己——這樣編輯表單展開時，分隔線還是畫在整個項目（列＋表單）外面，
+   不會畫在列跟表單中間變成奇怪的切割線。記事(.ncard)本來就是一張完整卡片、不是單行，
+   不需要這層外層。 */
+.itemwrap{border-top:1px solid #f1ece5}
+.itemwrap:first-of-type{border-top:none}
+.editform{display:flex;flex-direction:column;gap:8px;padding:11px;margin:4px 0 10px;border:1px dashed var(--bdr);border-radius:10px;background:var(--crm)}
+.editbtn{flex:0 0 auto;border:1px solid var(--bdr);background:var(--sur);color:var(--t);border-radius:9px;width:36px;height:36px;font-size:15px;display:flex;align-items:center;justify-content:center}
+.editbtn:disabled{opacity:.5}
+.editform-row{display:flex;gap:8px}
+.editform-row>input{flex:1;min-width:0}
+.editform-label{font-size:12px;color:var(--t5);font-weight:700}
+
+/* 這次新增：同步碼綁定提示訊息——「同步碼 XXXX-XXXX-XXXX-XXXX」這一行用跟其他訊息
+   不一樣的顏色（amber，跟red的刪除警示、green的完成訊息都區分開來）＋粗體＋等寬字型，
+   讓使用者能一眼在整段說明文字裡找到真正要複製的那一行。 */
+.synccodehint{display:flex;flex-direction:column;gap:8px;align-self:flex-start;max-width:92%}
+.synccodehint-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.synccodehint-code{font-weight:800;color:var(--note);background:var(--note-bg);border:1px solid var(--note-bdr);border-radius:8px;padding:6px 10px;font-size:14px;letter-spacing:.3px}
 .trow.done .ttitle{color:var(--t5);text-decoration:line-through}
 .tcheck{flex:0 0 auto;width:30px;height:30px;border-radius:9px;border:2px solid var(--amb);background:var(--sur);color:#fff;font-size:17px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;transition:transform .08s}
 .tcheck:active{transform:scale(.9)}
@@ -147,8 +181,7 @@ a{color:var(--br)}
 .cdbadge-quarter{background:#f5f3ff;color:#5b21b6;border-color:#e4defc}
 
 .cdlist{background:var(--sur);border:1px solid var(--bdr);border-radius:16px;padding:6px 14px}
-.cdrow{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #f1ece5}
-.cdrow:first-of-type{border-top:none}
+.cdrow{display:flex;align-items:center;gap:12px;padding:13px 0}
 .cdmain{flex:1;min-width:0}
 .cdrow-title{font-size:14.5px;font-weight:700;word-break:break-word}
 .cdrow-sub{font-size:12px;color:var(--t5);margin-top:3px}
@@ -190,8 +223,7 @@ a{color:var(--br)}
 .ebadge-location{background:#eff6ff;color:#1e40af;border-color:#dbeafe}
 
 .elist{background:var(--sur);border:1px solid var(--bdr);border-radius:16px;padding:6px 14px}
-.erow{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #f1ece5}
-.erow:first-of-type{border-top:none}
+.erow{display:flex;align-items:center;gap:12px;padding:13px 0}
 .emain{flex:1;min-width:0}
 .erow-title{font-size:14.5px;font-weight:700;word-break:break-word}
 .erow-sub{font-size:12px;color:var(--t5);margin-top:3px}
@@ -372,6 +404,41 @@ function fetchWebList(kind){
     .catch(function(){ return { ok:false, reply:[{ type:'text', text:'連線失敗，請檢查網路後再試一次。' }] }; });
 }
 
+// 這次新增：給「刪除」二次確認用。跟 callApi 幾乎一樣，但帶的是 postback（confirm卡片
+// 按鈕上的data字串，原封不動照轉），不是 text——這是網頁版唯一會送出postback的地方。
+function callApiPostback(data){
+  return fetch('/api/calnote', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: getSyncCode(), postback: data }),
+  }).then(function(res){ return res.json(); })
+    .catch(function(){ return { ok:false, reply:[{ type:'text', text:'連線失敗，請檢查網路後再試一次。' }] }; });
+}
+
+// 點confirm卡片的「確認刪除」/「取消」按鈕時呼叫：刻意不像sendCommand一樣在feed裡加一行
+// 「你：...」的訊息泡泡——使用者剛剛點的按鈕本身就在畫面上看得到，不需要再重複一次；
+// 跟真正LINE對話裡點postback按鈕（沒設定displayText）不會顯示自己說了什麼的行為一致。
+// 其餘跟sendCommand一樣：顯示處理中、把回覆畫進feed、送出後重新整理原生卡片清單。
+function sendPostback(tabId, data){
+  var feed = $('feed-' + tabId);
+  var loadingRow = document.createElement('div');
+  loadingRow.className = 'loading';
+  loadingRow.innerHTML = '<div class="spin"></div>處理中…';
+  feed.appendChild(loadingRow);
+  loadingRow.scrollIntoView({ block:'nearest', behavior:'smooth' });
+
+  return callApiPostback(data).then(function(result){
+    loadingRow.remove();
+    var replyRow = document.createElement('div');
+    replyRow.className = 'row-reply';
+    (result.reply || []).forEach(function(msg){ replyRow.appendChild(renderLineMessage(msg, tabId)); });
+    feed.appendChild(replyRow);
+    replyRow.scrollIntoView({ block:'nearest', behavior:'smooth' });
+    var mod = MODULES.filter(function(m){ return m.id === tabId; })[0];
+    if (mod && mod.native) loadNativeList(tabId);
+  });
+}
+
 // ===================================================================
 // ===== 待辦／記事 原生卡片畫面 =====
 // 不經過「LINE訊息渲染器」，直接拿 webList 回來的結構化 JSON（{id,title,priority,repeat,
@@ -386,7 +453,16 @@ function loadNativeList(tabId){
       wrap.innerHTML = '';
       var e = document.createElement('div');
       e.className = 'errnote';
-      e.textContent = (result.reply && result.reply[0] && result.reply[0].text) || '讀取失敗，請稍後再試。';
+      // 這次修正：原本這裡只抓 reply[0].text 當純文字顯示，像同步碼綁定提示這種用專屬
+      // 訊息型態（synccode_hint）回傳、沒有 .text 欄位的情況，會直接變成空白、退回
+      // 「讀取失敗，請稍後再試。」這種看不出真正原因的通用訊息。改成跟 sendCommand
+      // 一樣，每一則都交給 renderLineMessage 畫（它認得 text/synccode_hint/flex/...
+      // 各種型態），沒有任何 reply 時才顯示通用的「讀取失敗」文字。
+      if (result.reply && result.reply.length) {
+        result.reply.forEach(function(msg){ e.appendChild(renderLineMessage(msg, tabId)); });
+      } else {
+        e.textContent = '讀取失敗，請稍後再試。';
+      }
       wrap.appendChild(e);
       var retry = document.createElement('button');
       retry.className = 'refreshbtn';
@@ -472,6 +548,9 @@ function buildTodoGroup(headLabel, list, tabId){
 }
 
 function buildTodoRow(item, tabId){
+  var wrap = document.createElement('div');
+  wrap.className = 'itemwrap';
+
   var row = document.createElement('div');
   row.className = 'trow' + (item.done ? ' done' : '');
 
@@ -517,9 +596,104 @@ function buildTodoRow(item, tabId){
   }
   if (tags.childNodes.length) main.appendChild(tags);
 
+  // 這次新增：刪除按鈕。跟「完成」勾選框是分開的兩個動作——點下去送出的是文字指令
+  // 「刪除待辦 #id」，會先拿到一張confirm二次確認卡片（渲染進下面的feed裡），不會
+  // 一點就直接刪掉，安全性跟LINE對話裡打字刪除完全一樣。
+  var delBtn = document.createElement('button');
+  delBtn.className = 'delbtn';
+  delBtn.setAttribute('aria-label', '刪除 ' + (item.title || ''));
+  delBtn.textContent = '🗑';
+  delBtn.addEventListener('click', function(){
+    if (delBtn.disabled) return;
+    delBtn.disabled = true;
+    sendCommand(tabId, '刪除待辦 #' + item.id).then(function(){ delBtn.disabled = false; });
+  });
+
+  // 這次新增：編輯按鈕——展開/收合下面的編輯表單（標題／期限／每日重複），
+  // 跟「＋新增」表單是同一套互動邏輯（toggle 一個表單容器），只是這裡是逐列展開，不是整個分頁共用一個。
+  var editHost = document.createElement('div');
+  editHost.hidden = true;
+  var editBtn = document.createElement('button');
+  editBtn.className = 'editbtn';
+  editBtn.setAttribute('aria-label', '編輯 ' + (item.title || ''));
+  editBtn.textContent = '✏️';
+  editBtn.addEventListener('click', function(){
+    if (!editHost.hidden) { editHost.hidden = true; editHost.innerHTML = ''; return; }
+    renderTodoEditForm(editHost, item, tabId);
+    editHost.hidden = false;
+  });
+
   row.appendChild(cb);
   row.appendChild(main);
-  return row;
+  row.appendChild(editBtn);
+  row.appendChild(delBtn);
+  wrap.appendChild(row);
+  wrap.appendChild(editHost);
+  return wrap;
+}
+
+// 編輯表單：標題（修改待辦 #id 標題改為）／期限（修改待辦 #id 期限改為，只有填日期才送出，
+// 清空不會送出「清除期限」指令——目前沒有對應的後端指令可以清除期限）／每日重複（勾選狀態
+// 有變動才送出「設為每日」或「取消每日」）。三個欄位各自獨立送出各自的指令（跟後端「一個
+// 指令只改一個欄位」的設計一致），送出後依序逐一等待，不會互相打架。
+function renderTodoEditForm(host, item, tabId){
+  host.innerHTML = '';
+  host.className = 'editform';
+
+  var titleInput = document.createElement('input');
+  titleInput.type = 'text';
+  titleInput.className = 'addinput';
+  titleInput.value = item.title || '';
+  host.appendChild(titleInput);
+
+  var dueLabel = document.createElement('div');
+  dueLabel.className = 'editform-label';
+  dueLabel.textContent = '期限（選填，留空＝不更動原本的期限）';
+  host.appendChild(dueLabel);
+  var dueInput = document.createElement('input');
+  dueInput.type = 'date';
+  dueInput.className = 'addinput';
+  var origDue = '';
+  if (item.dueAtMs != null) {
+    try {
+      var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(item.dueAtMs));
+      var get = function(t){ var x = p.filter(function(y){ return y.type === t; })[0]; return x ? x.value : ''; };
+      origDue = get('year') + '-' + get('month') + '-' + get('day');
+      dueInput.value = origDue;
+    } catch (e) {}
+  }
+  host.appendChild(dueInput);
+
+  var dailyLabel = document.createElement('label');
+  dailyLabel.className = 'addcheck';
+  var dailyCb = document.createElement('input');
+  dailyCb.type = 'checkbox';
+  dailyCb.checked = item.repeat === 'daily';
+  dailyLabel.appendChild(dailyCb);
+  dailyLabel.appendChild(document.createTextNode('🔁 每天重複'));
+  host.appendChild(dailyLabel);
+
+  var submitBtn = document.createElement('button');
+  submitBtn.className = 'addsubmit';
+  submitBtn.textContent = '儲存修改';
+  submitBtn.addEventListener('click', function(){
+    var title = titleInput.value.trim();
+    if (!title) { titleInput.focus(); return; }
+    submitBtn.disabled = true;
+    var chain = Promise.resolve();
+    if (title !== (item.title || '')) {
+      chain = chain.then(function(){ return sendCommand(tabId, '修改待辦 #' + item.id + ' 標題改為 ' + title); });
+    }
+    if (dueInput.value && dueInput.value !== origDue) {
+      chain = chain.then(function(){ return sendCommand(tabId, '修改待辦 #' + item.id + ' 期限改為 ' + dueInput.value); });
+    }
+    var wasDaily = item.repeat === 'daily';
+    if (dailyCb.checked !== wasDaily) {
+      chain = chain.then(function(){ return sendCommand(tabId, '待辦 #' + item.id + (dailyCb.checked ? ' 設為每日' : ' 取消每日')); });
+    }
+    chain.then(function(){ host.hidden = true; host.innerHTML = ''; }, function(){ submitBtn.disabled = false; });
+  });
+  host.appendChild(submitBtn);
 }
 
 // dueAtMs 是純時間戳（ms），hasDueTime 決定要不要顯示時分；一律用台灣時區顯示，
@@ -709,6 +883,9 @@ function buildEventHero(item){
 }
 
 function buildEventRow(item, tabId){
+  var wrap = document.createElement('div');
+  wrap.className = 'itemwrap';
+
   var row = document.createElement('div');
   row.className = 'erow';
 
@@ -736,9 +913,94 @@ function buildEventRow(item, tabId){
     sendCommand(tabId, '完成行程 #' + item.id);
   });
 
+  // 這次新增：刪除按鈕。
+  var delBtn = document.createElement('button');
+  delBtn.className = 'delbtn';
+  delBtn.setAttribute('aria-label', '刪除 ' + (item.title || ''));
+  delBtn.textContent = '🗑';
+  delBtn.addEventListener('click', function(){
+    if (delBtn.disabled) return;
+    delBtn.disabled = true;
+    sendCommand(tabId, '刪除行程 #' + item.id).then(function(){ delBtn.disabled = false; });
+  });
+
+  // 這次新增：編輯按鈕——標題／日期／時間（跟新增表單同一組欄位；地點／備註／緊急
+  // 維持原本的設計，繼續用下面的聊天輸入框打指令，不在這裡重複做）。
+  var editHost = document.createElement('div');
+  editHost.hidden = true;
+  var editBtn = document.createElement('button');
+  editBtn.className = 'editbtn';
+  editBtn.setAttribute('aria-label', '編輯 ' + (item.title || ''));
+  editBtn.textContent = '✏️';
+  editBtn.addEventListener('click', function(){
+    if (!editHost.hidden) { editHost.hidden = true; editHost.innerHTML = ''; return; }
+    renderEventEditForm(editHost, item, tabId);
+    editHost.hidden = false;
+  });
+
   row.appendChild(main);
   row.appendChild(doneBtn);
-  return row;
+  row.appendChild(editBtn);
+  row.appendChild(delBtn);
+  wrap.appendChild(row);
+  wrap.appendChild(editHost);
+  return wrap;
+}
+
+// 編輯表單：標題／日期／時間，三個欄位各自獨立送出各自的指令（修改行程 #id 標題改為／
+// 日期改為／時間改為），只有真的改過的欄位才送出對應指令。
+function renderEventEditForm(host, item, tabId){
+  host.innerHTML = '';
+  host.className = 'editform';
+
+  var titleInput = document.createElement('input');
+  titleInput.type = 'text';
+  titleInput.className = 'addinput';
+  titleInput.value = item.title || '';
+  host.appendChild(titleInput);
+
+  var dateInput = document.createElement('input');
+  dateInput.type = 'date';
+  dateInput.className = 'addinput';
+  var timeInput = document.createElement('input');
+  timeInput.type = 'time';
+  timeInput.className = 'addinput';
+  var origDate = '', origTime = '';
+  if (item.startAtMs != null) {
+    try {
+      var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(item.startAtMs));
+      var get = function(t){ var x = p.filter(function(y){ return y.type === t; })[0]; return x ? x.value : ''; };
+      origDate = get('year') + '-' + get('month') + '-' + get('day');
+      origTime = get('hour') + ':' + get('minute');
+      dateInput.value = origDate;
+      timeInput.value = origTime;
+    } catch (e) {}
+  }
+  host.appendChild(dateInput);
+  host.appendChild(timeInput);
+
+  var submitBtn = document.createElement('button');
+  submitBtn.className = 'addsubmit';
+  submitBtn.textContent = '儲存修改';
+  submitBtn.addEventListener('click', function(){
+    var title = titleInput.value.trim();
+    if (!title) { titleInput.focus(); return; }
+    if (!dateInput.value) { dateInput.focus(); return; }
+    if (!timeInput.value) { timeInput.focus(); return; }
+    submitBtn.disabled = true;
+    var chain = Promise.resolve();
+    if (title !== (item.title || '')) {
+      chain = chain.then(function(){ return sendCommand(tabId, '修改行程 #' + item.id + ' 標題改為 ' + title); });
+    }
+    if (dateInput.value !== origDate) {
+      chain = chain.then(function(){ return sendCommand(tabId, '修改行程 #' + item.id + ' 日期改為 ' + dateInput.value); });
+    }
+    if (timeInput.value !== origTime) {
+      chain = chain.then(function(){ return sendCommand(tabId, '修改行程 #' + item.id + ' 時間改為 ' + timeInput.value); });
+    }
+    chain.then(function(){ host.hidden = true; host.innerHTML = ''; }, function(){ submitBtn.disabled = false; });
+  });
+  host.appendChild(submitBtn);
 }
 
 function toggleEventAddForm(tabId){
@@ -846,10 +1108,63 @@ function buildNoteCard(item, tabId){
   copyBtn.textContent = '📋 一鍵複製內容';
   copyBtn.addEventListener('click', function(){ copyNoteContent(item.content || '', copyBtn); });
 
+  // 這次新增：刪除按鈕，跟置頂/複製放在同一排，但用獨立的 .delbtn 樣式（危險色、
+  // 圖示按鈕）做出區隔，不會被誤以為跟置頂/複製是同等級的常用操作。
+  var delBtn = document.createElement('button');
+  delBtn.className = 'delbtn';
+  delBtn.setAttribute('aria-label', '刪除這則記事');
+  delBtn.textContent = '🗑';
+  delBtn.addEventListener('click', function(){
+    if (delBtn.disabled) return;
+    delBtn.disabled = true;
+    sendCommand(tabId, '刪除記事 #' + item.id).then(function(){ delBtn.disabled = false; });
+  });
+
+  // 這次新增：編輯按鈕——記事本來就只有「內容」這一個可改的欄位（置頂已經有獨立按鈕），
+  // 用一個跟新增表單一樣的多行文字框，不用另外做標題欄位。
+  var editHost = document.createElement('div');
+  editHost.hidden = true;
+  var editBtn = document.createElement('button');
+  editBtn.className = 'editbtn';
+  editBtn.setAttribute('aria-label', '編輯這則記事');
+  editBtn.textContent = '✏️';
+  editBtn.addEventListener('click', function(){
+    if (!editHost.hidden) { editHost.hidden = true; editHost.innerHTML = ''; return; }
+    renderNoteEditForm(editHost, item, tabId);
+    editHost.hidden = false;
+  });
+
   actions.appendChild(pinBtn);
   actions.appendChild(copyBtn);
+  actions.appendChild(editBtn);
+  actions.appendChild(delBtn);
   card.appendChild(actions);
+  card.appendChild(editHost);
   return card;
+}
+
+function renderNoteEditForm(host, item, tabId){
+  host.innerHTML = '';
+  host.className = 'editform';
+
+  var ta = document.createElement('textarea');
+  ta.className = 'addtextarea';
+  ta.rows = 3;
+  ta.value = item.content || '';
+  host.appendChild(ta);
+
+  var submitBtn = document.createElement('button');
+  submitBtn.className = 'addsubmit';
+  submitBtn.textContent = '儲存修改';
+  submitBtn.addEventListener('click', function(){
+    var content = ta.value.trim();
+    if (!content) { ta.focus(); return; }
+    if (content === (item.content || '')) { host.hidden = true; host.innerHTML = ''; return; }
+    submitBtn.disabled = true;
+    sendCommand(tabId, '修改記事 #' + item.id + ' 內容改為 ' + content)
+      .then(function(){ host.hidden = true; host.innerHTML = ''; }, function(){ submitBtn.disabled = false; });
+  });
+  host.appendChild(submitBtn);
 }
 
 function copyNoteContent(text, btn){
@@ -1008,7 +1323,7 @@ function renderCountdownNative(tabId, items){
   var list = document.createElement('div');
   list.className = 'cdlist';
   // 完整清單把全部項目都列出來（精選那一筆也會再出現一次），跟使用者參考圖的畫面習慣一致。
-  items.forEach(function(item){ list.appendChild(buildCountdownRow(item)); });
+  items.forEach(function(item){ list.appendChild(buildCountdownRow(item, tabId)); });
   wrap.appendChild(list);
 }
 
@@ -1051,7 +1366,10 @@ function buildCountdownHero(item){
   return card;
 }
 
-function buildCountdownRow(item){
+function buildCountdownRow(item, tabId){
+  var wrap = document.createElement('div');
+  wrap.className = 'itemwrap';
+
   var row = document.createElement('div');
   row.className = 'cdrow' + (item.direction === '前' ? ' cdrow-past' : '');
 
@@ -1081,9 +1399,124 @@ function buildCountdownRow(item){
   daysBox.appendChild(num);
   daysBox.appendChild(unit);
 
+  // 這次新增：刪除按鈕，放在天數方塊後面（天數顯示是倒數日最重要的資訊，維持最顯眼；
+  // 刪除按鈕縮小放在最後，不搶走視覺焦點）。
+  var delBtn = document.createElement('button');
+  delBtn.className = 'delbtn';
+  delBtn.setAttribute('aria-label', '刪除 ' + (item.title || ''));
+  delBtn.textContent = '🗑';
+  delBtn.addEventListener('click', function(){
+    if (delBtn.disabled) return;
+    delBtn.disabled = true;
+    sendCommand(tabId, '刪除倒數日 #' + item.id).then(function(){ delBtn.disabled = false; });
+  });
+
+  // 這次新增：編輯按鈕——標題（任何型態都能改）＋日期（每日重複沒有日期可改，國曆/農曆
+  // 兩種型態各自用對應的欄位跟指令格式，見 renderCountdownEditForm）。
+  var editHost = document.createElement('div');
+  editHost.hidden = true;
+  var editBtn = document.createElement('button');
+  editBtn.className = 'editbtn';
+  editBtn.setAttribute('aria-label', '編輯 ' + (item.title || ''));
+  editBtn.textContent = '✏️';
+  editBtn.addEventListener('click', function(){
+    if (!editHost.hidden) { editHost.hidden = true; editHost.innerHTML = ''; return; }
+    renderCountdownEditForm(editHost, item, tabId);
+    editHost.hidden = false;
+  });
+
   row.appendChild(main);
   row.appendChild(daysBox);
-  return row;
+  row.appendChild(editBtn);
+  row.appendChild(delBtn);
+  wrap.appendChild(row);
+  wrap.appendChild(editHost);
+  return wrap;
+}
+
+// 編輯表單：標題（任何型態都可改，修改倒數日 #id 標題改為）／日期（每日重複沒有日期可改，
+// 不顯示日期欄位；農曆型態用月/日數字輸入＋閏月勾選，送出「日期改為 農曆M月D日」；
+// 其他型態（國曆一次性／每年重複／每週重複／每月重複，day/date計算方式見後端 RE_CD_SET_DATE_SOLAR
+// 的註解）一律用一個日期輸入框，送出「日期改為 YYYY-MM-DD」）。
+function renderCountdownEditForm(host, item, tabId){
+  host.innerHTML = '';
+  host.className = 'editform';
+
+  var titleInput = document.createElement('input');
+  titleInput.type = 'text';
+  titleInput.className = 'addinput';
+  titleInput.value = item.title || '';
+  host.appendChild(titleInput);
+
+  var isDaily = !!item.repeatDaily;
+  var isLunar = item.calendarType === 'lunar';
+  var lunarMInput, lunarDInput, lunarLeapCb, dateInput;
+  var origDate = '';
+
+  if (isDaily) {
+    var note = document.createElement('div');
+    note.className = 'editform-label';
+    note.textContent = '每日重複（每天的提醒）沒有日期可以修改，只能改標題。';
+    host.appendChild(note);
+  } else if (isLunar) {
+    var lunarRow = document.createElement('div');
+    lunarRow.className = 'editform-row';
+    lunarMInput = document.createElement('input');
+    lunarMInput.type = 'number';
+    lunarMInput.min = '1'; lunarMInput.max = '12';
+    lunarMInput.placeholder = '農曆月';
+    lunarMInput.value = item.lunarM != null ? item.lunarM : '';
+    lunarDInput = document.createElement('input');
+    lunarDInput.type = 'number';
+    lunarDInput.min = '1'; lunarDInput.max = '30';
+    lunarDInput.placeholder = '農曆日';
+    lunarDInput.value = item.lunarD != null ? item.lunarD : '';
+    lunarRow.appendChild(lunarMInput);
+    lunarRow.appendChild(lunarDInput);
+    host.appendChild(lunarRow);
+
+    var leapLabel = document.createElement('label');
+    leapLabel.className = 'addcheck';
+    lunarLeapCb = document.createElement('input');
+    lunarLeapCb.type = 'checkbox';
+    lunarLeapCb.checked = !!item.lunarLeap;
+    leapLabel.appendChild(lunarLeapCb);
+    leapLabel.appendChild(document.createTextNode('閏月'));
+    host.appendChild(leapLabel);
+  } else {
+    dateInput = document.createElement('input');
+    dateInput.type = 'date';
+    dateInput.className = 'addinput';
+    if (item.y != null && item.m != null && item.d != null) {
+      origDate = item.y + '-' + String(item.m).padStart(2, '0') + '-' + String(item.d).padStart(2, '0');
+      dateInput.value = origDate;
+    }
+    host.appendChild(dateInput);
+  }
+
+  var submitBtn = document.createElement('button');
+  submitBtn.className = 'addsubmit';
+  submitBtn.textContent = '儲存修改';
+  submitBtn.addEventListener('click', function(){
+    var title = titleInput.value.trim();
+    if (!title) { titleInput.focus(); return; }
+    submitBtn.disabled = true;
+    var chain = Promise.resolve();
+    if (title !== (item.title || '')) {
+      chain = chain.then(function(){ return sendCommand(tabId, '修改倒數日 #' + item.id + ' 標題改為 ' + title); });
+    }
+    if (isLunar) {
+      var lm = +lunarMInput.value, ld = +lunarDInput.value;
+      if (lunarMInput.value && lunarDInput.value && (lm !== item.lunarM || ld !== item.lunarD || lunarLeapCb.checked !== !!item.lunarLeap)) {
+        var lunarCmd = '修改倒數日 #' + item.id + ' 日期改為 農曆' + (lunarLeapCb.checked ? '閏' : '') + lm + '月' + ld + '日';
+        chain = chain.then(function(){ return sendCommand(tabId, lunarCmd); });
+      }
+    } else if (dateInput && dateInput.value && dateInput.value !== origDate) {
+      chain = chain.then(function(){ return sendCommand(tabId, '修改倒數日 #' + item.id + ' 日期改為 ' + dateInput.value); });
+    }
+    chain.then(function(){ host.hidden = true; host.innerHTML = ''; }, function(){ submitBtn.disabled = false; });
+  });
+  host.appendChild(submitBtn);
 }
 
 // 新增表單：五選一的型態切換（國曆／農曆／每週／每日／每月），各自顯示對應欄位，送出時
@@ -1324,19 +1757,71 @@ function renderLineMessage(msg, tabId){
     d.textContent = msg.text || '';
     return d;
   }
+  if (msg.type === 'synccode_hint') {
+    // 這次新增：同步碼綁定提示——跟一般純文字訊息分開處理，把「同步碼 XXXX-XXXX-XXXX-XXXX」
+    // 那一行加粗體、變色，並加上複製按鈕（直接複製純指令文字，不含任何引號或其他符號，
+    // 跟程式註解裡記錄的兩輪修正一致：使用者不用自己選取文字、不會多複製或少複製）。
+    var hwrap = document.createElement('div');
+    hwrap.className = 'synccodehint';
+    var pre = document.createElement('div');
+    pre.className = 'plaintext';
+    pre.textContent = msg.prefix || '';
+    hwrap.appendChild(pre);
+
+    var codeRow = document.createElement('div');
+    codeRow.className = 'synccodehint-row';
+    var codeEl = document.createElement('code');
+    codeEl.className = 'synccodehint-code';
+    codeEl.textContent = msg.code || '';
+    var copyBtn = document.createElement('button');
+    copyBtn.className = 'nbtn nbtn-copy';
+    copyBtn.textContent = '📋 複製';
+    copyBtn.addEventListener('click', function(){ copyNoteContent(msg.code || '', copyBtn); });
+    codeRow.appendChild(codeEl);
+    codeRow.appendChild(copyBtn);
+    hwrap.appendChild(codeRow);
+
+    if (msg.suffix) {
+      var suf = document.createElement('div');
+      suf.className = 'plaintext';
+      suf.textContent = msg.suffix;
+      hwrap.appendChild(suf);
+    }
+    return hwrap;
+  }
   if (msg.type === 'flex') {
     return renderFlexRoot(msg.contents, tabId);
   }
   if (msg.type === 'template' && msg.template && msg.template.type === 'confirm') {
+    // 這次改動：原本這裡只顯示文字＋「請到LINE完成確認」的佔位說明，刪除類指令
+    // 沒辦法真的在網頁上操作。現在改成把 template.actions 畫成真正可以點的按鈕——
+    // 按下去送出的是跟按鈕上的data一模一樣的postback，走跟真正LINE postback事件
+    // 完全相同的後端路徑（pending-token＋requesterId比對），不是另外開一條較寬鬆的
+    // 刪除捷徑，所以網頁上點「確認刪除」/「取消」的安全性跟LINE對話裡點是一樣的。
     var wrap = document.createElement('div');
+    wrap.className = 'confirmcard';
     var txt = document.createElement('div');
     txt.className = 'plaintext';
     txt.textContent = msg.template.text || '';
     wrap.appendChild(txt);
-    var note = document.createElement('div');
-    note.className = 'fx-inert';
-    note.textContent = '（這個操作需要二次確認，請在 LINE 對話裡完成確認）';
-    wrap.appendChild(note);
+
+    var btnRow = document.createElement('div');
+    btnRow.className = 'confirmbtns';
+    (msg.template.actions || []).forEach(function(act){
+      if (!act || act.type !== 'postback') return;
+      var btn = document.createElement('button');
+      var isCancel = /取消/.test(act.label || '');
+      btn.className = 'confirmbtn' + (isCancel ? ' confirmbtn-cancel' : ' confirmbtn-danger');
+      btn.textContent = act.label || '';
+      btn.addEventListener('click', function(){
+        if (btn.disabled) return;
+        // 整組按鈕一起鎖住，避免使用者對同一張卡片連點兩次（例如先按確認又馬上按取消）。
+        Array.prototype.forEach.call(btnRow.children, function(b){ b.disabled = true; });
+        sendPostback(tabId, act.data || '');
+      });
+      btnRow.appendChild(btn);
+    });
+    if (btnRow.childNodes.length) wrap.appendChild(btnRow);
     return wrap;
   }
   var fallback = document.createElement('div');

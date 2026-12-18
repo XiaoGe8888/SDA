@@ -4487,6 +4487,10 @@ async function handleCalnoteWeb(request, env) {
   try { body = await request.json(); } catch (e) { return withCORS(json({ error: 'invalid JSON body' }, 400)); }
   const code = String((body && body.code) || '').trim().toUpperCase();
   const text = String((body && body.text) || '').trim();
+  // 這次新增：postback——網頁版「刪除」二次確認用。送出的是postback的data字串本身
+  // （從上一輪 reply 裡 template.actions[].data 原封不動拿來的），不是使用者自己打的文字，
+  // 所以刻意不像text那樣trim／轉型——照原樣轉送給calnote，data字串的格式由那邊定義。
+  const postback = (body && typeof body.postback === 'string' && body.postback) ? body.postback : '';
   // 這次新增：webList——給網頁版「待做清單」「重要筆記」兩個分頁用的「直接要結構化卡片
   // 資料」模式，不是文字指令。只收白名單內的值，其餘一律當作沒帶這個參數，原本文字指令
   // 那條路完全不變。
@@ -4500,7 +4504,7 @@ async function handleCalnoteWeb(request, env) {
   const webList = (body && Object.prototype.hasOwnProperty.call(WEB_LIST_KINDS, body.webList)) ? body.webList : '';
   const friendly = (t) => withCORS(json({ ok: false, reply: [{ type: 'text', text: t }] }));
   if (!code) return friendly('缺少同步碼，請先到「雲端同步」設定好同步碼再使用時光筆記。');
-  if (!text && !webList) return friendly('請輸入或選擇一個指令。');
+  if (!text && !webList && !postback) return friendly('請輸入或選擇一個指令。');
 
   const base = env.CALNOTE_WORKER_URL;
   const secret = env.CALNOTE_INTERNAL_SECRET;
@@ -4516,7 +4520,21 @@ async function handleCalnoteWeb(request, env) {
   // 貼上送出（真實發生過）。這裡索性不用引號當「這是指令」的標示，改成把指令單獨放一行
   // （前後都沒有別的符號），搭配上面 syncCodeMatch 新增的防呆（能容忍誤帶的引號），
   // 雙重保險讓使用者不管複製多還是複製少，都能正常綁定。
-  if (!userId) return friendly('這組同步碼尚未連結 LINE 身分，請依序完成以下兩步驟：\n\n1. 先至「☁️ 雲端同步」設定您的雲端同步碼。\n2. 複製下面這一行文字（不用加引號或其他符號），傳送給 LINE 機器人：\n同步碼 ' + code + '\n3. （只需綁定一次，完成後網頁版時光筆記即可正常使用）');
+  // 這次新增：這則提示訊息改用專屬的 synccode_hint 訊息型態（不是泛用的 type:'text'），
+  // 讓網頁端可以把「同步碼 XXXX-XXXX-XXXX-XXXX」這一行單獨加粗體、變色、加上複製按鈕，
+  // 不用動到 renderLineMessage 給「真正的LINE訊息」用的那條渲染流程——這則提示純粹是
+  // 網頁版自己產生的本地訊息，跟LINE機器人的回覆訊息是兩回事，分開處理比較不會互相干擾。
+  if (!userId) {
+    return withCORS(json({
+      ok: false,
+      reply: [{
+        type: 'synccode_hint',
+        prefix: '這組同步碼尚未連結 LINE 身分，請依序完成以下兩步驟：\n\n1. 先至「☁️ 雲端同步」設定您的雲端同步碼。\n2. 複製下面這一行文字（不用加引號或其他符號），傳送給 LINE 機器人：',
+        code: '同步碼 ' + code,
+        suffix: '3. （只需綁定一次，完成後網頁版時光筆記即可正常使用）',
+      }],
+    }));
+  }
   let res;
   try {
     const controller = new AbortController();
@@ -4525,7 +4543,7 @@ async function handleCalnoteWeb(request, env) {
       res = await fetch(base.replace(/\/+$/, '') + '/internal/dispatch', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-internal-secret': secret },
-        body: JSON.stringify({ text, source: { type: 'user', userId }, mention: null, webList: webList || undefined }),
+        body: JSON.stringify({ text, source: { type: 'user', userId }, mention: null, webList: webList || undefined, postback: postback || undefined }),
         signal: controller.signal,
       });
     } finally {
