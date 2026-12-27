@@ -229,6 +229,20 @@ a{color:var(--br)}
 .erow-sub{font-size:12px;color:var(--t5);margin-top:3px}
 .ebtn{flex:0 0 auto;border:1px solid var(--bdr);background:var(--sur);color:var(--t);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;white-space:nowrap;min-height:38px}
 .ebtn:disabled{opacity:.6}
+
+/* ===== 抽籤 原生卡片畫面：沿用待辦/行事曆/倒數日同一套 .tgroup 分組容器＋.itemwrap
+   分隔線慣例，只新增這個模組才需要的「抽」按鈕跟「目前兩人稱呼」顯示列。 ===== */
+.drawnames{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--crm);border:1px solid var(--bdr);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--t)}
+.drawnames b{color:var(--bd)}
+.drawchips{display:flex;gap:8px;flex-wrap:wrap}
+.drawchip{border:1px solid var(--bdr);background:var(--sur);color:var(--t);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700}
+.drawchip:disabled{opacity:.6}
+.drawrow{display:flex;align-items:center;gap:10px;padding:13px 2px}
+.drawmain{flex:1;min-width:0}
+.drawrow-title{font-size:14.5px;font-weight:700;word-break:break-word}
+.drawrow-sub{font-size:12px;color:var(--t5);margin-top:3px;word-break:break-word}
+.drawbtn{flex:0 0 auto;border:none;background:var(--br);color:#fff;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;white-space:nowrap;min-height:38px}
+.drawbtn:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -253,6 +267,7 @@ var MODULES = [
   { id:'note',      label:'🗒️ 記事',  menu:'記事選單',     placeholder:'例如：記事 密碼忘記找IT部 / 查詢記事', native:'note' },
   { id:'countdown', label:'⏳ 倒數日', menu:'倒數日選單',   placeholder:'例如：倒數日 2027-02-14 情人節 / 查詢倒數日', native:'countdown' },
   { id:'datecalc',  label:'🧮 日期計算', menu:'日期計算選單', placeholder:'例如：計算 2026-01-01 到 2026-12-31 中間幾天' },
+  { id:'draw',      label:'🎲 抽籤',   menu:'抽籤選單',     placeholder:'例如：抽籤 誰洗碗 / 新增抽籤 等等吃什麼 選項:牛肉麵/鹹酥雞', native:'draw' },
 ];
 
 var curTab = MODULES[0].id;
@@ -475,6 +490,7 @@ function loadNativeList(tabId){
     if (mod.native === 'todo') renderTodoNative(tabId, result.items || []);
     else if (mod.native === 'note') renderNoteNative(tabId, result.items || []);
     else if (mod.native === 'event') renderEventNative(tabId, result.items || []);
+    else if (mod.native === 'draw') renderDrawNative(tabId, result.items || [], result.meta || {});
     else renderCountdownNative(tabId, result.items || []);
   });
 }
@@ -1741,6 +1757,326 @@ function toggleCountdownAddForm(tabId){
   host.appendChild(submitBtn);
 
   titleInput.focus();
+}
+
+// ----- 抽籤：自己寫一題（兩人模式／清單模式）、最近抽過、誰來做／選一個 兩組、
+//       目前兩人稱呼設定 -----
+// 跟記事(note)最接近：卡片式清單，沒有複雜的日期運算，新增/編輯/刪除都比照既有慣例。
+function renderDrawNative(tabId, items, meta){
+  var wrap = $('native-' + tabId);
+  wrap.innerHTML = '';
+  var names = (meta && meta.names) || { a: '我', b: '你' };
+
+  // 目前「誰來做」類型共用的兩人稱呼，以及修改入口
+  var namesBar = document.createElement('div');
+  namesBar.className = 'drawnames';
+  var namesLabel = document.createElement('span');
+  namesLabel.innerHTML = '👥「誰來做」類題目目前用：<b>' + esc(names.a) + '</b> / <b>' + esc(names.b) + '</b>';
+  var namesEditBtn = document.createElement('button');
+  namesEditBtn.className = 'editbtn';
+  namesEditBtn.textContent = '✏️';
+  namesEditBtn.setAttribute('aria-label', '修改兩人稱呼');
+  namesBar.appendChild(namesLabel);
+  namesBar.appendChild(namesEditBtn);
+  wrap.appendChild(namesBar);
+
+  var namesFormHost = document.createElement('div');
+  namesFormHost.hidden = true;
+  wrap.appendChild(namesFormHost);
+  namesEditBtn.addEventListener('click', function(){
+    if (!namesFormHost.hidden) { namesFormHost.hidden = true; namesFormHost.innerHTML = ''; return; }
+    renderDrawNamesForm(namesFormHost, names, tabId);
+    namesFormHost.hidden = false;
+  });
+
+  var bar = document.createElement('div');
+  bar.className = 'addbar';
+  var addBtn = document.createElement('button');
+  addBtn.className = 'addbtn';
+  addBtn.textContent = '✏️ 自己寫一題';
+  addBtn.addEventListener('click', function(){ toggleDrawAddForm(tabId); });
+  bar.appendChild(addBtn);
+  wrap.appendChild(bar);
+
+  var formHost = document.createElement('div');
+  formHost.id = 'drawAddForm-' + tabId;
+  formHost.hidden = true;
+  wrap.appendChild(formHost);
+
+  // 最近抽過：依上次抽的時間新到舊，最多顯示5個，點了直接再抽一次
+  var recent = items.filter(function(i){ return i.lastDrawnAt; })
+    .sort(function(a, b){ return (b.lastDrawnAt || '').localeCompare(a.lastDrawnAt || ''); })
+    .slice(0, 5);
+  if (recent.length) {
+    var recentCard = document.createElement('div');
+    recentCard.className = 'tgroup';
+    var recentHead = document.createElement('div');
+    recentHead.className = 'tgroup-head';
+    recentHead.textContent = '🕐 最近抽過';
+    recentCard.appendChild(recentHead);
+    var chips = document.createElement('div');
+    chips.className = 'drawchips';
+    recent.forEach(function(item){
+      var chip = document.createElement('button');
+      chip.className = 'drawchip';
+      chip.textContent = item.title;
+      chip.addEventListener('click', function(){
+        if (chip.disabled) return;
+        chip.disabled = true;
+        sendCommand(tabId, '抽籤 #' + item.id).then(function(){ chip.disabled = false; });
+      });
+      chips.appendChild(chip);
+    });
+    recentCard.appendChild(chips);
+    wrap.appendChild(recentCard);
+  }
+
+  if (!items.length) {
+    var empty = document.createElement('div');
+    empty.className = 'tgroup';
+    var e2 = document.createElement('div');
+    e2.className = 'tempty';
+    e2.textContent = '目前沒有任何抽籤題目，點上面「✏️ 自己寫一題」開始使用吧！';
+    empty.appendChild(e2);
+    wrap.appendChild(empty);
+    return;
+  }
+
+  var whoItems = items.filter(function(i){ return i.type === 'who'; });
+  var pickItems = items.filter(function(i){ return i.type === 'pick'; });
+  wrap.appendChild(buildDrawGroup('👥 誰來做', whoItems, tabId));
+  wrap.appendChild(buildDrawGroup('🗳️ 選一個', pickItems, tabId));
+}
+
+function buildDrawGroup(headLabel, list, tabId){
+  var card = document.createElement('div');
+  card.className = 'tgroup';
+  var head = document.createElement('div');
+  head.className = 'tgroup-head';
+  head.textContent = headLabel;
+  card.appendChild(head);
+  if (!list.length) {
+    var empty = document.createElement('div');
+    empty.className = 'tempty';
+    empty.textContent = '目前沒有這類題目';
+    card.appendChild(empty);
+    return card;
+  }
+  list.forEach(function(item){ card.appendChild(buildDrawRow(item, tabId)); });
+  return card;
+}
+
+function buildDrawRow(item, tabId){
+  var wrap = document.createElement('div');
+  wrap.className = 'itemwrap';
+
+  var row = document.createElement('div');
+  row.className = 'drawrow';
+
+  var main = document.createElement('div');
+  main.className = 'drawmain';
+  var title = document.createElement('div');
+  title.className = 'drawrow-title';
+  title.textContent = item.title;
+  main.appendChild(title);
+  var sub = document.createElement('div');
+  sub.className = 'drawrow-sub';
+  sub.textContent = item.lastResult ? ('上次抽到：' + item.lastResult)
+    : (item.type === 'pick' ? ('選項：' + (item.options || []).join('、')) : '');
+  main.appendChild(sub);
+  row.appendChild(main);
+
+  var drawBtn = document.createElement('button');
+  drawBtn.className = 'drawbtn';
+  drawBtn.textContent = '🎲 抽';
+  drawBtn.addEventListener('click', function(){
+    if (drawBtn.disabled) return;
+    drawBtn.disabled = true;
+    sendCommand(tabId, '抽籤 #' + item.id).then(function(){ drawBtn.disabled = false; });
+  });
+  row.appendChild(drawBtn);
+
+  var editHost = document.createElement('div');
+  editHost.hidden = true;
+  var editBtn = document.createElement('button');
+  editBtn.className = 'editbtn';
+  editBtn.setAttribute('aria-label', '編輯這個題目');
+  editBtn.textContent = '✏️';
+  editBtn.addEventListener('click', function(){
+    if (!editHost.hidden) { editHost.hidden = true; editHost.innerHTML = ''; return; }
+    renderDrawEditForm(editHost, item, tabId);
+    editHost.hidden = false;
+  });
+  row.appendChild(editBtn);
+
+  var delBtn = document.createElement('button');
+  delBtn.className = 'delbtn';
+  delBtn.setAttribute('aria-label', '刪除這個題目');
+  delBtn.textContent = '🗑';
+  delBtn.addEventListener('click', function(){
+    if (delBtn.disabled) return;
+    delBtn.disabled = true;
+    sendCommand(tabId, '刪除抽籤 #' + item.id).then(function(){ delBtn.disabled = false; });
+  });
+  row.appendChild(delBtn);
+
+  wrap.appendChild(row);
+  wrap.appendChild(editHost);
+  return wrap;
+}
+
+function renderDrawEditForm(host, item, tabId){
+  host.innerHTML = '';
+  host.className = 'editform';
+
+  var titleInput = document.createElement('input');
+  titleInput.className = 'addinput';
+  titleInput.value = item.title || '';
+  host.appendChild(titleInput);
+
+  var optsInput = null;
+  if (item.type === 'pick') {
+    var label = document.createElement('div');
+    label.className = 'editform-label';
+    label.textContent = '選項（用「/」分開，至少兩個）';
+    host.appendChild(label);
+    optsInput = document.createElement('input');
+    optsInput.className = 'addinput';
+    optsInput.value = (item.options || []).join('/');
+    host.appendChild(optsInput);
+  } else {
+    var note = document.createElement('div');
+    note.className = 'editform-label';
+    note.textContent = '「誰來做」類型固定用目前設定的兩人稱呼，不能個別改選項（可以在上面修改兩人稱呼）';
+    host.appendChild(note);
+  }
+
+  var submitBtn = document.createElement('button');
+  submitBtn.className = 'addsubmit';
+  submitBtn.textContent = '儲存修改';
+  submitBtn.addEventListener('click', function(){
+    var title = titleInput.value.trim();
+    if (!title) { titleInput.focus(); return; }
+    var cmds = [];
+    if (title !== (item.title || '')) {
+      cmds.push('修改抽籤 #' + item.id + ' 標題改為 ' + title);
+    }
+    if (optsInput) {
+      var newOpts = optsInput.value.trim();
+      var origOpts = (item.options || []).join('/');
+      if (newOpts && newOpts !== origOpts) {
+        cmds.push('修改抽籤 #' + item.id + ' 選項改為 ' + newOpts);
+      }
+    }
+    if (!cmds.length) { host.hidden = true; host.innerHTML = ''; return; }
+    submitBtn.disabled = true;
+    var chain = Promise.resolve();
+    cmds.forEach(function(cmd){ chain = chain.then(function(){ return sendCommand(tabId, cmd); }); });
+    chain.then(function(){ host.hidden = true; host.innerHTML = ''; }, function(){ submitBtn.disabled = false; });
+  });
+  host.appendChild(submitBtn);
+}
+
+function toggleDrawAddForm(tabId){
+  var host = $('drawAddForm-' + tabId);
+  if (!host.hidden) { host.hidden = true; host.innerHTML = ''; return; }
+  host.hidden = false;
+  host.innerHTML = '';
+  host.className = 'addform';
+
+  var mode = 'who';
+
+  var typeBar = document.createElement('div');
+  typeBar.className = 'cdtypebar';
+  var whoBtn = document.createElement('button');
+  whoBtn.type = 'button';
+  whoBtn.className = 'cdtypebtn active';
+  whoBtn.textContent = '👥 兩人模式';
+  var pickBtn = document.createElement('button');
+  pickBtn.type = 'button';
+  pickBtn.className = 'cdtypebtn';
+  pickBtn.textContent = '🗳️ 清單模式';
+  typeBar.appendChild(whoBtn);
+  typeBar.appendChild(pickBtn);
+  host.appendChild(typeBar);
+
+  var titleInput = document.createElement('input');
+  titleInput.className = 'addinput';
+  titleInput.placeholder = '題目名稱，例如：誰洗碗';
+  host.appendChild(titleInput);
+
+  var optsInput = document.createElement('input');
+  optsInput.className = 'addinput';
+  optsInput.placeholder = '選項，用「/」分開，例如：牛肉麵/鹹酥雞/火鍋';
+  optsInput.hidden = true;
+  host.appendChild(optsInput);
+
+  var hint = document.createElement('div');
+  hint.className = 'cdhint';
+  hint.textContent = '兩人模式：抽你們兩個（用上面設定的稱呼）；清單模式：把你想要的選項放進籤筒，隨機抽一個';
+  host.appendChild(hint);
+
+  whoBtn.addEventListener('click', function(){
+    mode = 'who';
+    whoBtn.classList.add('active'); pickBtn.classList.remove('active');
+    optsInput.hidden = true;
+  });
+  pickBtn.addEventListener('click', function(){
+    mode = 'pick';
+    pickBtn.classList.add('active'); whoBtn.classList.remove('active');
+    optsInput.hidden = false;
+  });
+
+  var submitBtn = document.createElement('button');
+  submitBtn.className = 'addsubmit';
+  submitBtn.textContent = '新增';
+  submitBtn.addEventListener('click', function(){
+    var title = titleInput.value.trim();
+    if (!title) { titleInput.focus(); return; }
+    var cmd;
+    if (mode === 'pick') {
+      var opts = optsInput.value.trim();
+      if (!opts) { optsInput.focus(); return; }
+      cmd = '新增抽籤 ' + title + ' 選項:' + opts;
+    } else {
+      cmd = '新增抽籤 ' + title;
+    }
+    submitBtn.disabled = true;
+    sendCommand(tabId, cmd).then(function(){ host.hidden = true; host.innerHTML = ''; }, function(){ submitBtn.disabled = false; });
+  });
+  host.appendChild(submitBtn);
+
+  titleInput.focus();
+}
+
+function renderDrawNamesForm(host, names, tabId){
+  host.innerHTML = '';
+  host.className = 'editform';
+
+  var row = document.createElement('div');
+  row.className = 'editform-row';
+  var aInput = document.createElement('input');
+  aInput.className = 'addinput';
+  aInput.value = names.a;
+  var bInput = document.createElement('input');
+  bInput.className = 'addinput';
+  bInput.value = names.b;
+  row.appendChild(aInput);
+  row.appendChild(bInput);
+  host.appendChild(row);
+
+  var submitBtn = document.createElement('button');
+  submitBtn.className = 'addsubmit';
+  submitBtn.textContent = '儲存稱呼';
+  submitBtn.addEventListener('click', function(){
+    var a = aInput.value.trim(), b = bInput.value.trim();
+    if (!a || !b) { (a ? bInput : aInput).focus(); return; }
+    if (a === names.a && b === names.b) { host.hidden = true; host.innerHTML = ''; return; }
+    submitBtn.disabled = true;
+    sendCommand(tabId, '設定抽籤稱呼 ' + a + '/' + b)
+      .then(function(){ host.hidden = true; host.innerHTML = ''; }, function(){ submitBtn.disabled = false; });
+  });
+  host.appendChild(submitBtn);
 }
 
 // ===================================================================
