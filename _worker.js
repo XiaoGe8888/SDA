@@ -1051,6 +1051,7 @@ const FUNCTION_CATALOG = {
   tool_dice: { label: '骰子', writes: false, personal: false },
   tool_rps: { label: '剪刀石頭布', writes: false, personal: false }, // 手動出拳（互動對決）
   tool_rps_auto: { label: '自動剪刀石頭布', writes: false, personal: false }, // V10.6.0：一鍵自動對決（點一下就出結果）
+  tool_draw: { label: '抽籤', writes: false, personal: false }, // 這次新增：原本在「時光筆記」的抽籤搬進「生活工具」，變成第9個工具；指令實際轉送給calnote處理（見CALNOTE_TRIGGER_PATTERNS／handleCalnoteForward），這裡的functionId只控制這顆「工具」九宮格按鈕本身的管理後台開關／權限
   // 新增：FAQ常見問答（25題，使用者提供的標準文案核對過實際行為後的版本；純文字回覆，不開始任何流程、不寫入任何資料）
   faq_name: { label: 'FAQ：自我介紹', writes: false, personal: false },
   faq_capability: { label: 'FAQ：功能說明', writes: false, personal: false },
@@ -1081,7 +1082,7 @@ const FUNCTION_CATALOG = {
 // FAQ：每個 fn 對應的固定回覆文字。內容已對照程式實際行為核對過，跟使用者原始文案描述不一致的地方（忘記密碼、草稿模式、待去清單營業狀態判斷、互動小工具名稱、同步碼用語）已修正為真實行為，不是照抄原文。
 const FAQ_REPLIES = {
   faq_name: '我是「日常小秘書」！專門協助你整理日常飲食消費、同行分帳、集點與待去清單，個人視窗或群組都能用。',
-  faq_capability: '我可以幫你管理生活紀錄，主要有：\n・六大模組：飲料、美食、交通、分帳、集點卡、待去清單，快速建檔與查詢\n・8種免開網頁的互動小工具，直接對話就能玩\n・LINE與網頁版資料即時互通',
+  faq_capability: '我可以幫你管理生活紀錄，主要有：\n・六大模組：飲料、美食、交通、分帳、集點卡、待去清單，快速建檔與查詢\n・9種免開網頁的互動小工具，直接對話就能玩\n・LINE與網頁版資料即時互通',
   faq_version: '輸入「紀錄○○」（例如紀錄飲料）或「日常小秘書」會跳出選版本卡：🟢簡易版／🟡標準版／🟠進階版／🔵旗艦版。旗艦版目前只有🧋飲料做完整流程，其他模組的旗艦版還在開發中，會誠實告知。',
   faq_howto: 'LINE適合外出時單手快速記帳、拍照上傳或玩小工具；網頁版適合一次檢視雙表單並列輸入、看統計中心報表、做進階設定。兩邊資料即時互通。',
   faq_linename: '我在LINE上的名字是「日常小秘書」。1對1聊天室可以直接輸入指令或點選單；群組裡要打對關鍵字（模組名稱＋「紀錄」，或輸入「日常小秘書」）我才會回應——目前還不支援用@標註我來啟動。',
@@ -1092,7 +1093,7 @@ const FAQ_REPLIES = {
   faq_draftmode: '這是你自己設定的開關：到網頁「系統設定」打開「草稿模式」，六個模組在LINE送出後都會先進網頁「待確認草稿」，到網頁確認後才正式寫入；關閉的話就直接寫入，不用再到網頁確認。',
   faq_iconissue: '圖示沒顯示通常是網路不穩或圖床暫時延遲，建議切換網路（Wi-Fi／行動網路）或重新開啟對話視窗，持續發生可以輸入「功能選單」確認其他功能是否正常。',
   faq_forgotpw: '請在網頁登入畫面點「忘記密碼」，目前會引導你點「建立新帳號」重新註冊——目前沒有寄送Email驗證信重設密碼的機制。',
-  faq_tools: '免開網頁的互動小工具共8個，LINE點選互動選單就能玩：🧭奇遇羅盤（選地點）、🎁驚喜製造所（選店家）、🎡轉盤、🪙拋硬幣、🍾轉瓶子、📦隨機盒子、🎲骰子，以及✌️剪刀／✊石頭／✋布／🤖自動對決。',
+  faq_tools: '免開網頁的互動小工具共9個，LINE點選互動選單就能玩：🧭奇遇羅盤（選地點）、🎁驚喜製造所（選店家）、🎡轉盤、🪙拋硬幣、🍾轉瓶子、📦隨機盒子、🎲骰子、✌️剪刀／✊石頭／✋布／🤖自動對決，以及🎋抽籤（誰來做／選一個，可以自己寫題目）。',
   faq_crosssync: '可以！只要兩台裝置輸入同一組「同步碼」，手機LINE確認送出的紀錄會即時同步到電腦、平板的網頁版，編號也會自動排序不重複。',
   faq_statcenter: '統計中心提供7項分類檢視：🌐全館、🧋飲料、🍱美食、🚆交通、🧾分帳、🌟集點卡、🗺️待去清單，可以隨時切換分類查看明細與累積紀錄。',
   faq_customopt: '下拉選單找不到想要的項目時，點選「自訂...」就會展開輸入框讓你手動填寫；常用的項目建議到上方參數設定新增，之後可以直接點選。',
@@ -1127,7 +1128,7 @@ function makeCtx(ev) {
 // 功能選單顯示規則的版本：1＝V10.3 以前（根選單把全部展開）；2＝V10.4（根選單只列第一層，每個選單只顯示自己的項目）
 const MENU_RULES_V = 2;
 // V10.6.0：「工具」格子的版本。2＝多了「自動剪刀石頭布」；V10.9.0：3＝「✌️ 剪刀石頭布」（手動單一格，按了要再選一次）拆成「剪刀」「石頭」「布」3 個各自一點就直接出結果的格子。存過設定、但 menu 裡沒有 toolsV 的舊設定視為 1：載入時（upgradeToolsMenu）補上新格子；管理員到後台存檔後，設定裡就有 toolsV=3，不會再補
-const TOOLS_V = 3;
+const TOOLS_V = 4; // 這次新增：4＝「工具」九宮格補上「抽籤」第12格（原時光筆記搬過來）
 // 新增：FAQ常見問答關鍵字的版本。存過設定、但 menu 裡沒有 faqKwV 的舊設定視為 0：載入時（upgradeFaqKeywords）自動補上這批新關鍵字；
 //   已經存在的關鍵字（不論是不是這批新增的）不會被覆蓋或重複加；管理員到後台存檔後，設定裡就是目前這個版本號，不會再補。
 //   V10.15（2→）：25題原本只有「完全比對規格原句」，使用者實際上幾乎打不出一字不差的句子，等於形同沒有這個功能——
@@ -1204,7 +1205,7 @@ function defaultLineConfig() {
       { id: 'm_wish', name: '待去清單', emoji: '📍', order: 3, enabled: true, scope: 'both', functionId: 'wishlist' },
       { id: 'm_device', name: '設備管理中心', emoji: '🛠️', order: 4, enabled: true, scope: 'both', functionId: 'device' },
       { id: 'm_timenote', name: '時光筆記', emoji: '⏰', order: 7, enabled: true, scope: 'both', functionId: 'timenote' },
-      { id: 'm_tools', name: '工具', emoji: '🧰', order: 5, enabled: true, scope: 'both', functionId: null, layout: 'grid' }, // V10.5：工具＝九宮格（每 3 格一列，最後一格固定是「返回主選單」）；V10.6.0 起 9 個工具（含「自動剪刀石頭布」）＋返回主選單＝10 格（4 列）；V10.9.0 起剪刀石頭布拆成剪刀／石頭／布／自動 4 格，11 個工具＋返回主選單＝12 格（4 列）；其他選單維持清單
+      { id: 'm_tools', name: '工具', emoji: '🧰', order: 5, enabled: true, scope: 'both', functionId: null, layout: 'grid' }, // V10.5：工具＝九宮格（每 3 格一列，最後一格固定是「返回主選單」）；V10.6.0 起 9 個工具（含「自動剪刀石頭布」）＋返回主選單＝10 格（4 列）；V10.9.0 起剪刀石頭布拆成剪刀／石頭／布／自動 4 格，11 個工具＋返回主選單＝12 格（4 列）；這次新增「抽籤」（原時光筆記搬過來），12 個工具＋返回主選單＝13 格（最後一列只有1格，其餘不變）；其他選單維持清單
     ],
     subMenus: [
       { id: 's_drink', mainId: 'm_log', name: '飲料紀錄', emoji: '🥤', order: 2, enabled: true, functionId: 'drink' },
@@ -1226,6 +1227,11 @@ function defaultLineConfig() {
       { id: 's_t_rps_rock', mainId: 'm_tools', name: '石頭', emoji: '✊', order: 9, enabled: true, functionId: 'tool_rps', hint: '一點就出', cmd: '出拳 石頭' },
       { id: 's_t_rps_paper', mainId: 'm_tools', name: '布', emoji: '✋', order: 10, enabled: true, functionId: 'tool_rps', hint: '一點就出', cmd: '出拳 布' },
       { id: 's_t_rps_auto', mainId: 'm_tools', name: '自動', emoji: '🤖', order: 11, enabled: true, functionId: 'tool_rps_auto', hint: '一鍵出結果', cmd: '自動剪刀石頭布' },
+      // 這次新增：抽籤（原本在時光筆記，現在是「工具」的第9格）。name是格子上顯示的名稱，
+      // cmd是實際送出的隱藏指令「抽籤選單」（跟其他「一點就出」格子不同，抽籤要先看選單
+      // 挑題目，不是點了直接出結果）；送出的文字會被 CALNOTE_TRIGGER_PATTERNS 接住，轉送
+      // 給calnote處理，回覆的是calnote自己的 drawMenuBubble。
+      { id: 's_t_draw', mainId: 'm_tools', name: '抽籤', emoji: '🎋', order: 12, enabled: true, functionId: 'tool_draw', hint: '誰來做／選一個', cmd: '抽籤選單' },
       { id: 's_ledger', mainId: 'm_acct', name: '記帳', emoji: '🧾', order: 1, enabled: true, functionId: 'ledger' },
       { id: 's_split', mainId: 'm_acct', name: '分帳管理', emoji: '💰', order: 2, enabled: true, functionId: 'split' },
     ],
@@ -1503,6 +1509,15 @@ function upgradeToolsMenu(cfg) {
     }
     if (!subs.some((s) => s.functionId === 'tool_rps_auto')) {
       const ds = d.subMenus.find((s) => s.id === 's_t_rps_auto');
+      const last = subs.filter((s) => s.mainId === 'm_tools').reduce((a, s) => Math.max(a, Number(s.order) || 0), 0);
+      const id = subs.some((s) => s.id === ds.id) ? ds.id + '_' + subs.length : ds.id;
+      subs.push(Object.assign({}, ds, { id, order: last + 1 }));
+    }
+    // 這次新增：toolsV 4＝「工具」補上「抽籤」格（原本在時光筆記，現在搬進生活工具／工具九宮格）。
+    //   已經存過設定、還沒有這一格的人，載入時自動補在工具清單最後面；已經有的人（或已經自己
+    //   刪掉／改掉的人）不會被動補回來或重複新增，比照 tool_rps_auto 同一套做法。
+    if (!subs.some((s) => s.functionId === 'tool_draw')) {
+      const ds = d.subMenus.find((s) => s.id === 's_t_draw');
       const last = subs.filter((s) => s.mainId === 'm_tools').reduce((a, s) => Math.max(a, Number(s.order) || 0), 0);
       const id = subs.some((s) => s.id === ds.id) ? ds.id + '_' + subs.length : ds.id;
       subs.push(Object.assign({}, ds, { id, order: last + 1 }));
@@ -4366,6 +4381,19 @@ const CALNOTE_TRIGGER_PATTERNS = [
   /^記事查詢選單$/,
   /^倒數日查詢選單$/,
   /^AI洞察$/,
+  // 這次修復：抽籤（Draw）這10條指令格式，對照 calnote_worker.js 的 RE_DRAW_* 常數——
+  // 抽籤功能上線時這份清單忘了同步更新，導致LINE文字指令（例如「抽籤 誰洗碗」）完全
+  // 沒反應（Flex卡片上的按鈕走postback，不受影響，所以沒被發現）。現在補上。
+  /^抽籤選單$/,
+  /^抽籤清單$/,
+  /^抽籤\s*#(\d+)$/,
+  /^抽籤\s+(.+)$/s,
+  /^新增抽籤\s+(.+?)\s*選項[:：]\s*(.+)$/s,
+  /^新增抽籤\s+(.+)$/s,
+  /^修改抽籤\s*#(\d+)\s*標題改為\s*(.+)$/s,
+  /^修改抽籤\s*#(\d+)\s*選項改為\s*(.+)$/s,
+  /^刪除抽籤\s*#(\d+)$/,
+  /^設定抽籤稱呼\s+(.+)$/s,
 ];
 
 /**
@@ -7808,4 +7836,14 @@ export default {
 export const __TEST__ = {
   stripWrappingQuotes, stopSyncCode, changeSyncCode, syncCodeSummary,
   SYNC_CODE_RE, STOP_SYNC_CODE_RE, CHANGE_SYNC_CODE_RE,
+  // 這次新增：CALNOTE_TRIGGER_PATTERNS／looksLikeCalnoteCommand——這份跟 calnote 指令格式
+  // 手動同步的清單，先前漏掉「抽籤」整組指令時沒有任何測試抓到（唯一的既有檢查只有
+  // /api/debug-calnote 這個除錯端點裡單獨硬寫的一個字串），這次把它們直接匯出，讓之後
+  // 每新增一種 calnote 指令格式，都能直接寫回歸測試核對這份清單真的有同步更新。
+  CALNOTE_TRIGGER_PATTERNS, looksLikeCalnoteCommand,
+  // 這次新增：FUNCTION_CATALOG／defaultLineConfig／upgradeToolsMenu／TOOLS_V——「工具」
+  // 九宮格這整套版本化升級機制（toolsV）先前完全沒有任何自動化測試涵蓋；這次新增「抽籤」
+  // 第12格，順便把它們匯出，讓升級邏輯（既有存檔使用者自動補格子、不重複、不誤動已拆過的
+  // 剪刀石頭布）能被真正的production函式驗證，不用另外重寫一份比對邏輯。
+  FUNCTION_CATALOG, defaultLineConfig, upgradeToolsMenu, TOOLS_V,
 };
