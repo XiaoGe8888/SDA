@@ -448,6 +448,22 @@ svg.fld-ico{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:
 .tc-title{font-size:16px;font-weight:900;color:var(--bd);margin-bottom:6px;font-family:'Noto Serif TC',serif}
 .tc-sub{font-size:11px;color:var(--t5);font-weight:700}
 .tool-area{background:var(--sur);border:1px solid var(--bdr);border-radius:16px;padding:20px;min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+/* 抽籤卡片風格（2026-12 改版：原本是文字列+小圖示按鈕，改成彩色插畫圖示卡片、2欄網格，
+   參考使用者提供的截圖；只改視覺呈現，底層抽/改/刪的指令跟API完全沒變） */
+.draw-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px}
+.draw-card{position:relative;background:var(--sur);border:1px solid var(--bdr);border-radius:18px;padding:14px 12px 12px;box-shadow:0 3px 10px rgba(0,0,0,.03)}
+.draw-card-tap{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
+.draw-card-icon{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.draw-card-icon svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.draw-card-title{font-size:13.5px;font-weight:900;color:var(--bd);word-break:break-word}
+.draw-card-sub{font-size:10.5px;color:var(--t5);margin-top:3px;word-break:break-word;line-height:1.4}
+.draw-card-actions{position:absolute;top:10px;right:10px;display:flex;gap:5px}
+.draw-card-actions button{width:26px;height:26px;border-radius:50%;border:none;background:var(--crm);color:var(--br);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;touch-action:manipulation}
+.draw-add-banner{width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;border-radius:16px;background:linear-gradient(135deg,#e8829a,#d4607e);color:#fff;cursor:pointer;margin-bottom:12px;touch-action:manipulation;text-align:left;font-family:inherit}
+.draw-add-banner-icon{flex-shrink:0;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:17px}
+.draw-add-banner-title{font-size:14px;font-weight:900}
+.draw-add-banner-sub{font-size:10.5px;opacity:.9;margin-top:2px}
+.draw-add-banner-arrow{flex-shrink:0;font-size:20px;opacity:.85}
 .wheel-wrap{position:relative;width:200px;height:200px;margin:20px auto}
 .wheel{width:100%;height:100%;border-radius:50%;border:4px solid var(--sur);box-shadow:0 4px 10px rgba(0,0,0,.1);transition:transform 3s cubic-bezier(.2,0,.2,1)}
 .wheel-ptr{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-top:20px solid var(--warn);z-index:2}
@@ -12219,6 +12235,29 @@ function drawReplyConfirm(resp){
   return {text:m.template.text||'確定嗎？',confirmData:actions[0].data,cancelData:actions[1].data,confirmLabel:actions[0].label||'確認',cancelLabel:actions[1].label||'取消'};
 }
 function drawRefresh(){ if(curTool==='draw')renderDrawTool(document.getElementById('tool-area')); }
+// 10個預設題目各配一個專屬插畫icon（lucide圖示庫，手動抽path data，跟之前工具卡片的
+// 洗牌icon同一招）；使用者自己寫的題目沒有對應圖示，用禮物盒當保底圖示，背景色依序
+// 循環托盤色板，同一批自訂題目不會每個都長一樣。顏色/圖示都只是視覺，不影響任何資料。
+const DRAW_ICONS={
+  '誰洗碗':{bg:'#e3eef7',fg:'#5b86ab',svg:'<path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05"/><path d="M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/>'},
+  '誰買單':{bg:'#fbe8ed',fg:'#c15f7c',svg:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>'},
+  '誰倒垃圾':{bg:'#e6f4ea',fg:'#5a9468',svg:'<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'},
+  '誰洗衣服':{bg:'#e1f3f1',fg:'#4a9690',svg:'<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23"/>'},
+  '誰先洗澡':{bg:'#e3eef7',fg:'#5b86ab',svg:'<path d="M10 4 8 6"/><path d="M17 19v2"/><path d="M2 12h20"/><path d="M7 19v2"/><path d="M9 5 7.621 3.621A2.121 2.121 0 0 0 4 5v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>'},
+  '誰去買宵夜':{bg:'#fbf0dd',fg:'#c08a3e',svg:'<path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>'},
+  '誰選電影':{bg:'#efe7fa',fg:'#8870bb',svg:'<path d="m12.296 3.464 3.02 3.956"/><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m6.18 5.276 3.1 3.899"/>'},
+  '誰被按摩':{bg:'#fbe8ed',fg:'#c15f7c',svg:'<path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>'},
+  '等等吃什麼':{bg:'#fdece0',fg:'#cc7a45',svg:'<path d="M11.248 3c.273.1.808.53.747 1.36-.05.83-.938 1.2-.989 2.02-.06.78.333 1.24.727 1.62"/><path d="M16.252 3c.268.1.794.53.745 1.36-.06.83-.923 1.2-.993 2.02-.05.78.338 1.24.725 1.62"/><path d="M19.5 12 22 6"/><path d="M4 12a1 1 0 0 0-.99 1.133A9 9 0 0 0 12 21a9 9 0 0 0 8.99-7.867A1 1 0 0 0 20 12z"/><path d="M6.252 3c.268.1.794.53.745 1.36-.06.83-.923 1.2-.993 2.02-.05.78.338 1.24.735 1.62"/><path d="M7 21h10"/>'},
+  '週末去哪裡':{bg:'#efe7fa',fg:'#8870bb',svg:'<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>'}
+};
+const DRAW_FALLBACK_PALETTE=[{bg:'#fbe8ed',fg:'#c15f7c'},{bg:'#e3eef7',fg:'#5b86ab'},{bg:'#e6f4ea',fg:'#5a9468'},{bg:'#fbf0dd',fg:'#c08a3e'},{bg:'#efe7fa',fg:'#8870bb'},{bg:'#fdece0',fg:'#cc7a45'},{bg:'#e1f3f1',fg:'#4a9690'}];
+const DRAW_FALLBACK_SVG='<path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/>';
+function drawIconFor(title,idx){
+  const known=DRAW_ICONS[title];
+  if(known)return known;
+  const p=DRAW_FALLBACK_PALETTE[idx%DRAW_FALLBACK_PALETTE.length];
+  return {bg:p.bg,fg:p.fg,svg:DRAW_FALLBACK_SVG};
+}
 // 統一入口：送出任何抽籤文字指令。自動處理「需要二次確認」（刪除）；一般成功/失敗訊息
 // 用 toast 顯示（這裡沒有時光筆記那種聊天feed可以放訊息卡片，toast是這個頁面本來就有的
 // 慣例）；不管結果如何都重新整理一次清單（抽/新增/修改/刪除/改稱呼都可能讓清單內容
@@ -12282,7 +12321,14 @@ function renderDrawToolBody(el){
       <button onclick="toggleDrawNamesForm()" style="border:1px solid var(--bdr);background:var(--sur);color:var(--br);border-radius:9px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0">✏️</button>
     </div>
     <div id="draw-names-form" hidden></div>
-    <button onclick="toggleDrawAddForm()" style="width:100%;padding:12px;border:2px dashed var(--amb);border-radius:14px;background:var(--crm);color:var(--br);font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;margin-bottom:12px;touch-action:manipulation">✏️ 自己寫一題</button>
+    <button onclick="toggleDrawAddForm()" class="draw-add-banner">
+      <div class="draw-add-banner-icon">✏️</div>
+      <div style="flex:1;min-width:0">
+        <div class="draw-add-banner-title">自己寫一題</div>
+        <div class="draw-add-banner-sub">抽你們兩個，或把選項放進籤筒</div>
+      </div>
+      <div class="draw-add-banner-arrow">›</div>
+    </button>
     <div id="draw-add-form" hidden></div>
     ${recent.length?`
     <div style="margin-bottom:14px">
@@ -12301,22 +12347,22 @@ function buildDrawGroupHtml(headLabel,list){
   return `<div style="margin-bottom:14px">
     <div class="sec-ttl">${headLabel}</div>
     ${!list.length?`<div style="text-align:center;padding:12px;color:var(--t5);font-size:12px">目前沒有這類題目</div>`:
-      list.map(item=>buildDrawRowHtml(item)).join('')}
+      `<div class="draw-grid">${list.map((item,idx)=>buildDrawCardHtml(item,idx)).join('')}</div>`}
   </div>`;
 }
-function buildDrawRowHtml(item){
-  const sub=item.lastResult?('上次抽到：'+item.lastResult):(item.type==='pick'?('選項：'+(item.options||[]).join('、')):'');
-  return `<div style="margin-bottom:8px">
-    <div style="display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--bdr);border-radius:12px;background:var(--sur)">
-      <div style="flex:1;min-width:0">
-        <div style="font-size:14px;font-weight:900;color:var(--bd);word-break:break-word">${splitEsc(item.title)}</div>
-        ${sub?`<div style="font-size:11px;color:var(--t5);margin-top:3px;word-break:break-word">${splitEsc(sub)}</div>`:''}
-      </div>
-      <button onclick="drawPick('${item.id}')" style="flex-shrink:0;border:none;background:var(--br);color:#fff;border-radius:10px;padding:9px 14px;font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap">🎲 抽</button>
-      <button onclick="toggleDrawEditForm('${item.id}')" style="flex-shrink:0;width:34px;height:34px;border-radius:50%;background:#efe3d5;border:none;color:#9b8c7a;font-size:13px;cursor:pointer">✏️</button>
-      <button onclick="drawDelete('${item.id}')" style="flex-shrink:0;width:34px;height:34px;border-radius:50%;background:#fef2f2;border:none;color:var(--warn);font-size:13px;cursor:pointer">🗑</button>
+function buildDrawCardHtml(item,idx){
+  const ic=drawIconFor(item.title,idx);
+  const sub=item.lastResult?('上次：'+item.lastResult):(item.type==='pick'?(item.options||[]).join('、'):'');
+  return `<div class="draw-card">
+    <div class="draw-card-actions">
+      <button onclick="event.stopPropagation();openDrawEditSheet('${item.id}')">✏️</button>
+      <button onclick="event.stopPropagation();drawDelete('${item.id}')">🗑</button>
     </div>
-    <div id="draw-edit-form-${item.id}" hidden></div>
+    <div class="draw-card-tap" onclick="drawPick('${item.id}')">
+      <div class="draw-card-icon" style="background:${ic.bg};color:${ic.fg}"><svg viewBox="0 0 24 24">${ic.svg}</svg></div>
+      <div class="draw-card-title">${splitEsc(item.title)}</div>
+      ${sub?`<div class="draw-card-sub">${splitEsc(sub)}</div>`:''}
+    </div>
   </div>`;
 }
 function drawPick(id){ runDrawCommand('抽籤 #'+id); }
@@ -12355,22 +12401,32 @@ function toggleDrawAddForm(){
   };
   titleInput.focus();
 }
-function toggleDrawEditForm(id){
-  const host=document.getElementById('draw-edit-form-'+id);
-  if(!host)return;
-  if(!host.hidden){ host.hidden=true; host.innerHTML=''; return; }
+// 改版卡片後，卡片本身只有2欄網格的窄寬度，編輯表單（標題+選項兩個輸入框）塞在卡片
+// 裡面會太擠，所以編輯改用跟刪除確認（drawConfirmSheet）同一種置中彈出小視窗，不再是
+// 卡片下方展開。欄位id（draw-edit-title-id／draw-edit-opts-id／draw-edit-submit-id）
+// 跟改版前保持一樣，送出的判斷邏輯（只送真的有改動的欄位）也完全沒變。
+function openDrawEditSheet(id){
   const item=DRAW_ITEMS.find(i=>String(i.id)===String(id));
   if(!item)return;
-  host.hidden=false;
-  host.innerHTML=`
-    <div style="margin-top:8px;padding:12px;border:1px dashed var(--bdr);border-radius:12px;background:var(--crm)">
+  const sheet=document.createElement('div');
+  sheet.id='draw-edit-sheet';
+  sheet.style.cssText='position:fixed;inset:0;z-index:310;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;touch-action:manipulation';
+  sheet.onclick=(e)=>{ if(e.target===sheet)sheet.remove(); };
+  sheet.innerHTML=`
+    <div style="background:var(--bg);border-radius:18px;max-width:320px;width:88%;padding:20px" onclick="event.stopPropagation()">
+      <div class="sec-ttl" style="margin-bottom:10px">✏️ 編輯題目</div>
       <input class="fi" id="draw-edit-title-${id}" value="${splitEsc(item.title||'')}" style="margin-bottom:8px">
       ${item.type==='pick'?`
       <div style="font-size:11px;color:var(--t5);margin-bottom:6px">選項（用「/」分開，至少兩個）</div>
-      <input class="fi" id="draw-edit-opts-${id}" value="${splitEsc((item.options||[]).join('/'))}" style="margin-bottom:8px">`:`
-      <div style="font-size:11px;color:var(--t5);margin-bottom:8px">「誰來做」類型固定用目前設定的兩人稱呼，不能個別改選項（可以在上面修改兩人稱呼）</div>`}
-      <button id="draw-edit-submit-${id}" style="width:100%;padding:11px;border:none;border-radius:11px;background:var(--br);color:#fff;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer">儲存修改</button>
+      <input class="fi" id="draw-edit-opts-${id}" value="${splitEsc((item.options||[]).join('/'))}" style="margin-bottom:10px">`:`
+      <div style="font-size:11px;color:var(--t5);margin-bottom:10px">「誰來做」類型固定用目前設定的兩人稱呼，不能個別改選項（可以在上面修改兩人稱呼）</div>`}
+      <div style="display:flex;gap:10px">
+        <button id="draw-edit-cancel-${id}" style="flex:1;padding:12px;border:1px solid var(--bdr);border-radius:12px;background:var(--sur);color:var(--t5);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">取消</button>
+        <button id="draw-edit-submit-${id}" style="flex:1;padding:12px;border:none;border-radius:12px;background:var(--br);color:#fff;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer">儲存修改</button>
+      </div>
     </div>`;
+  document.body.appendChild(sheet);
+  document.getElementById('draw-edit-cancel-'+id).onclick=()=>sheet.remove();
   const titleInput=document.getElementById('draw-edit-title-'+id);
   const optsInput=document.getElementById('draw-edit-opts-'+id);
   const submitBtn=document.getElementById('draw-edit-submit-'+id);
@@ -12384,12 +12440,13 @@ function toggleDrawEditForm(id){
       const origOpts=(item.options||[]).join('/');
       if(newOpts&&newOpts!==origOpts)cmds.push('修改抽籤 #'+id+' 選項改為 '+newOpts);
     }
-    if(!cmds.length){ host.hidden=true; host.innerHTML=''; return; }
+    if(!cmds.length){ sheet.remove(); return; }
     submitBtn.disabled=true;
     let chain=Promise.resolve();
     cmds.forEach(cmd=>{ chain=chain.then(()=>runDrawCommand(cmd)); });
-    chain.then(()=>{ host.hidden=true; host.innerHTML=''; },()=>{ submitBtn.disabled=false; });
+    chain.then(()=>{ sheet.remove(); },()=>{ submitBtn.disabled=false; });
   };
+  titleInput.focus();
 }
 function toggleDrawNamesForm(){
   const host=document.getElementById('draw-names-form');
