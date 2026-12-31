@@ -4532,12 +4532,17 @@ async function handleCalnoteWeb(request, env) {
   const WEB_LIST_KINDS = { todo: 'todo_cards', note: 'note_cards', countdown: 'countdown_cards', event: 'event_cards', draw: 'draw_cards' };
   const webList = (body && Object.prototype.hasOwnProperty.call(WEB_LIST_KINDS, body.webList)) ? body.webList : '';
   const friendly = (t) => withCORS(json({ ok: false, reply: [{ type: 'text', text: t }] }));
-  if (!code) return friendly('缺少同步碼，請先到「雲端同步」設定好同步碼再使用時光筆記。');
+  // 文字修正：這支 handleCalnoteWeb 原本只給時光筆記（todo/note/countdown/event）用，錯誤
+  // 訊息裡就直接寫死「時光筆記」。後來「抽籤」也改走同一支橋接（已經搬到生活工具，不屬於
+  // 時光筆記），這兩句卻忘記跟著改，導致使用者在生活工具的抽籤看到沒設定同步碼時，顯示的
+  // 文字卻叫他去「使用時光筆記」，白白讓人以為自己點錯地方、或以為功能沒更新到。
+  // 現在改成不指名哪個功能，兩邊共用也不會講錯。
+  if (!code) return friendly('缺少同步碼，請先到「雲端同步」設定好同步碼。');
   if (!text && !webList && !postback) return friendly('請輸入或選擇一個指令。');
 
   const base = env.CALNOTE_WORKER_URL;
   const secret = env.CALNOTE_INTERNAL_SECRET;
-  if (!base || !secret) return friendly('伺服器還沒設定時光筆記的連線資訊，請聯絡管理員。');
+  if (!base || !secret) return friendly('伺服器還沒設定好後端連線資訊，請聯絡管理員。');
 
   const kv = env.SYNC_KV;
   if (!kv) return friendly('伺服器目前沒有連接資料庫，請稍後再試。');
@@ -7846,4 +7851,9 @@ export const __TEST__ = {
   // 第12格，順便把它們匯出，讓升級邏輯（既有存檔使用者自動補格子、不重複、不誤動已拆過的
   // 剪刀石頭布）能被真正的production函式驗證，不用另外重寫一份比對邏輯。
   FUNCTION_CATALOG, defaultLineConfig, upgradeToolsMenu, TOOLS_V,
+  // 這次新增：handleCalnoteWeb——修正「缺少同步碼」「伺服器還沒設定連線資訊」這兩句錯誤
+  // 訊息誤寫死「時光筆記」的bug（這支橋接其實同時服務時光筆記跟已經搬到生活工具的抽籤，
+  // 兩者共用訊息卻指名時光筆記，會讓抽籤使用者誤以為自己用錯功能、或以為沒更新到）。
+  // 匯出讓這兩句文字有真正測試覆蓋，不會再悄悄改錯回去。
+  handleCalnoteWeb,
 };
